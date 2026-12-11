@@ -199,7 +199,7 @@ textarea{resize:vertical;line-height:1.45}
     <label class="chk"><input id="sAuto" type="checkbox"> Jump to the board after a spin that needs it</label>
   </div>
   <h3>Special wheel segments</h3>
-  <small>Effect · points (used by points, bonus and mystery) · announcement text (used by prizes)</small>
+  <small>Effect · points (used by points, bonus and mystery; for double: points given if the team has 0) · announcement text (used by prizes)</small>
   <div id="sSpecial" style="margin-top:8px"></div>
   <h3>Keyboard shortcuts</h3>
   <p>Space = spin · Tab = switch wheel / board · A–Z = call a letter · ← → = previous / next team · Ctrl+Z = undo · Esc = close. Click a team's card to edit its score or give it the turn.</p>
@@ -238,7 +238,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const VOW='AEIOU', KEY='wob-v1', MAXROW=14, CFGVER=2;
+const VOW='AEIOU', KEY='wob-v1', MAXROW=14, CFGVER=3;
 
 /* wheel: the 18 segments from the photo, repeated twice = 36 */
 const SPECIAL={yasoh:'Ya Soh Jin Jia Hoh',tantio:'Tan Tio Liao',heng:'Heng ah!',lobang:'Got Good Lobang?',boleh:'Boleh Pun Chan',sian:'Sian lah!',makan:'Makan Time!'};
@@ -247,7 +247,7 @@ const SEGS=[...BASE,...BASE], N=SEGS.length, ARC=2*Math.PI/N, TAU=2*Math.PI;
 const PAL=['#b52f3c','#e0ac45','#267653','#2a6f97'];
 const EFFECTS={
   prize:'Prize (announce the text), spin again',
-  double:'Double the team’s points if the next consonant is right (100 if they have 0)',
+  double:'Double if next consonant is right',
   freeLetter:'Free letter: call any vowel or consonant',
   pickTile:'Choose an empty tile to reveal',
   randomLetter:'Award a free letter (picked at random)',
@@ -271,7 +271,7 @@ const DEF={
   specials:{
     makan:{type:'prize',value:0,text:'Instant Christmas snacks!'},
     yasoh:{type:'prize',value:0,text:'Free prize: a shaker bottle!'},
-    heng:{type:'double',value:0,text:''},
+    heng:{type:'double',value:100,text:''},
     tantio:{type:'freeLetter',value:0,text:''},
     lobang:{type:'pickTile',value:0,text:''},
     boleh:{type:'randomLetter',value:0,text:''},
@@ -282,7 +282,8 @@ const fresh=()=>({scores:cfg.teams.map(()=>0),round:cfg.teams.map(()=>0),cur:0,p
 
 let cfg=clone(DEF), G=null;
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.cfg&&d.G){
-  const sp=d.cfg.ver===CFGVER?{...DEF.specials,...(d.cfg.specials||{})}:clone(DEF.specials);
+  const sp=d.cfg.ver>=2?{...DEF.specials,...(d.cfg.specials||{})}:clone(DEF.specials);
+  if(d.cfg.ver===2)for(const k in sp)if(sp[k].type==='double'&&!+sp[k].value)sp[k]={...sp[k],value:100}; /* v2 ignored this box */
   cfg={...cfg,...d.cfg,specials:sp,ver:CFGVER};G=d.G}}catch(e){}
 if(!G)G=fresh();
 function fix(){const n=cfg.teams.length;for(const k of['scores','round']){G[k]=(G[k]||[]).slice(0,n);while(G[k].length<n)G[k].push(0)}if(G.cur>=n)G.cur=0;if(G.pi>=cfg.puzzles.length)G.pi=0;G.used=G.used||[];if(G.free===true)G.free='vowel';if(!G.free)G.free=null;G.pick=!!G.pick}
@@ -303,8 +304,9 @@ const nextIdx=()=>(G.cur+1)%nT();
 const add=(t,v)=>{G.scores[t]+=v;G.round[t]+=v};
 const hidden=()=>[...new Set(answer().replace(/[^A-Z]/g,''))].filter(c=>!G.used.includes(c));
 const consLeft=()=>hidden().some(c=>!VOW.includes(c));
-const ZERO_BONUS=100; /* Heng ah! award when the team has nothing to double */
-const dblText=()=>G.scores[G.cur]>0?'DOUBLE your points!':`${ZERO_BONUS} points!`;
+/* double: award for a team with nothing to double, from the segment's points box in Setup */
+const zeroAward=()=>G.wedge&&G.wedge.zero!=null?G.wedge.zero:100;
+const dblText=()=>G.scores[G.cur]>0||!zeroAward()?'DOUBLE your points!':`${fmt(zeroAward())} points!`;
 const clearPending=()=>{G.wedge=null;G.free=null;G.pick=false};
 function segInfo(i){const s=SEGS[i];if(typeof s==='number')return{label:s+' points',type:'points',value:s,key:null};const sp=cfg.specials[s]||{type:'host'};return{label:SPECIAL[s],key:s,type:sp.type,value:+sp.value||0,text:sp.text||''}}
 const segAt=r=>Math.floor((((-r)%TAU+TAU)%TAU)/ARC)%N;
@@ -391,7 +393,7 @@ function land(i){
       let v=s.value;if(s.type==='mystery'){const o=[.1,.2,.3,.5,1].map(x=>Math.max(10,Math.round(v*x/10)*10));v=o[Math.floor(Math.random()*o.length)]}
       add(G.cur,v);G.last=`${s.label} +${v}`;fanfare();flash(s.label,`+${v} points for ${T}! Spin again.`,'',3200);break;}
     case'double':
-      G.wedge={label:s.label,value:0,dbl:true};chime();
+      G.wedge={label:s.label,value:0,dbl:true,zero:s.value};chime();
       flash(s.label,'Right consonant = '+dblText(),'',cfg.autoBoard?2600:3600);toBoard(2700);break;
     case'prize':{
       const txt=s.text||'You win a prize!';fanfare();confetti();G.last=`${s.label} ${txt}`;
@@ -439,16 +441,17 @@ function callLetter(L){
   if(cost>0&&G.scores[G.cur]<cost){toast(`${name(G.cur)} needs ${cost} points to buy a vowel`);return}
   clearTimers();hideFlash();snap();setView('board');
   G.used.push(L);if(cost){G.scores[G.cur]-=cost;G.round[G.cur]-=cost}
-  const n=[...answer()].filter(c=>c===L).length,val=!isV&&G.wedge?G.wedge.value:0,dbl=!isV&&!!G.wedge&&!!G.wedge.dbl;
+  const n=[...answer()].filter(c=>c===L).length,val=!isV&&G.wedge?G.wedge.value:0,dbl=!isV&&!!G.wedge&&!!G.wedge.dbl,zero=dbl?zeroAward():0;
   clearPending();renderBoard(L);
   if(n>0&&dbl){
-    const T=name(G.cur),was=Math.max(0,G.scores[G.cur]);add(G.cur,was||ZERO_BONUS);G.last='';
-    callout(was?`Correct! Points doubled: ${fmt(was)} → ${fmt(was*2)}`:`Correct! +${ZERO_BONUS} points`);
+    const T=name(G.cur),was=Math.max(0,G.scores[G.cur]);add(G.cur,was||zero);G.last='';
+    callout(was?`Correct! Points doubled: ${fmt(was)} → ${fmt(was*2)}`:zero?`Correct! +${fmt(zero)} points`:`Correct! But ${T} has 0 points to double`);
     later(()=>{fanfare();confetti();if(was)flash('DOUBLED!',`${T}: ${fmt(was)} → ${fmt(was*2)} points`,'',3200);
-      else flash(`+${ZERO_BONUS} POINTS!`,`Correct! ${T} gets ${ZERO_BONUS} points`,'',3200)},reduce?300:n*500+700);
+      else if(zero)flash(`+${fmt(zero)} POINTS!`,`Correct! ${T} gets ${fmt(zero)} points`,'',3200);
+      else flash('CORRECT!',`${T} has 0 points to double`,'',3000)},reduce?300:n*500+700);
   }else if(n>0){const pts=val*n;if(pts)add(G.cur,pts);G.last='';
     callout(`Yes! ${n} × ${L}${pts?`  +${fmt(pts)}`:''}${cost?`  (vowel −${cost})`:''}`);
-  }else{buzz();callout(`No ${L}. Over to ${name(nextIdx())}.`,true);if(dbl)flash(G.scores[G.cur]>0?'NO DOUBLE':'NO POINTS',`No ${L}. Over to ${name(nextIdx())}.`,'red',2700);later(nextTeam,dbl?2900:2600)}
+  }else{buzz();callout(`No ${L}. Over to ${name(nextIdx())}.`,true);if(dbl)flash(G.scores[G.cur]>0||!zero?'NO DOUBLE':'NO POINTS',`No ${L}. Over to ${name(nextIdx())}.`,'red',2700);later(nextTeam,dbl?2900:2600)}
   save();ui();
 }
 function pickTile(L){
