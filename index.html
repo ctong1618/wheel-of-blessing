@@ -247,7 +247,7 @@ const SEGS=[...BASE,...BASE], N=SEGS.length, ARC=2*Math.PI/N, TAU=2*Math.PI;
 const PAL=['#b52f3c','#e0ac45','#267653','#2a6f97'];
 const EFFECTS={
   prize:'Prize (announce the text), spin again',
-  double:'Double the team’s points if the next consonant is right',
+  double:'Double the team’s points if the next consonant is right (100 if they have 0)',
   freeLetter:'Free letter: call any vowel or consonant',
   pickTile:'Choose an empty tile to reveal',
   randomLetter:'Award a free letter (picked at random)',
@@ -303,6 +303,8 @@ const nextIdx=()=>(G.cur+1)%nT();
 const add=(t,v)=>{G.scores[t]+=v;G.round[t]+=v};
 const hidden=()=>[...new Set(answer().replace(/[^A-Z]/g,''))].filter(c=>!G.used.includes(c));
 const consLeft=()=>hidden().some(c=>!VOW.includes(c));
+const ZERO_BONUS=100; /* Heng ah! award when the team has nothing to double */
+const dblText=()=>G.scores[G.cur]>0?'DOUBLE your points!':`${ZERO_BONUS} points!`;
 const clearPending=()=>{G.wedge=null;G.free=null;G.pick=false};
 function segInfo(i){const s=SEGS[i];if(typeof s==='number')return{label:s+' points',type:'points',value:s,key:null};const sp=cfg.specials[s]||{type:'host'};return{label:SPECIAL[s],key:s,type:sp.type,value:+sp.value||0,text:sp.text||''}}
 const segAt=r=>Math.floor((((-r)%TAU+TAU)%TAU)/ARC)%N;
@@ -390,7 +392,7 @@ function land(i){
       add(G.cur,v);G.last=`${s.label} +${v}`;fanfare();flash(s.label,`+${v} points for ${T}! Spin again.`,'',3200);break;}
     case'double':
       G.wedge={label:s.label,value:0,dbl:true};chime();
-      flash(s.label,'Right consonant = DOUBLE your points!','',cfg.autoBoard?2600:3600);toBoard(2700);break;
+      flash(s.label,'Right consonant = '+dblText(),'',cfg.autoBoard?2600:3600);toBoard(2700);break;
     case'prize':{
       const txt=s.text||'You win a prize!';fanfare();confetti();G.last=`${s.label} ${txt}`;
       flash(s.label,`${txt} Well done ${T}. Spin again!`,'',4200);break;}
@@ -440,13 +442,13 @@ function callLetter(L){
   const n=[...answer()].filter(c=>c===L).length,val=!isV&&G.wedge?G.wedge.value:0,dbl=!isV&&!!G.wedge&&!!G.wedge.dbl;
   clearPending();renderBoard(L);
   if(n>0&&dbl){
-    const T=name(G.cur),was=Math.max(0,G.scores[G.cur]);add(G.cur,was);G.last='';
-    callout(was?`Correct! Points doubled: ${fmt(was)} → ${fmt(was*2)}`:`Correct! But ${T} has 0 points to double`);
-    later(()=>{if(was){fanfare();confetti();flash('DOUBLED!',`${T}: ${fmt(was)} → ${fmt(was*2)} points`,'',3200)}
-      else flash('CORRECT!',`${T} has 0 points to double. Spin again.`,'',3000)},reduce?300:n*500+700);
+    const T=name(G.cur),was=Math.max(0,G.scores[G.cur]);add(G.cur,was||ZERO_BONUS);G.last='';
+    callout(was?`Correct! Points doubled: ${fmt(was)} → ${fmt(was*2)}`:`Correct! +${ZERO_BONUS} points`);
+    later(()=>{fanfare();confetti();if(was)flash('DOUBLED!',`${T}: ${fmt(was)} → ${fmt(was*2)} points`,'',3200);
+      else flash(`+${ZERO_BONUS} POINTS!`,`Correct! ${T} gets ${ZERO_BONUS} points`,'',3200)},reduce?300:n*500+700);
   }else if(n>0){const pts=val*n;if(pts)add(G.cur,pts);G.last='';
     callout(`Yes! ${n} × ${L}${pts?`  +${fmt(pts)}`:''}${cost?`  (vowel −${cost})`:''}`);
-  }else{buzz();callout(`No ${L}. Over to ${name(nextIdx())}.`,true);if(dbl)flash('NO DOUBLE',`No ${L}. Over to ${name(nextIdx())}.`,'red',2700);later(nextTeam,dbl?2900:2600)}
+  }else{buzz();callout(`No ${L}. Over to ${name(nextIdx())}.`,true);if(dbl)flash(G.scores[G.cur]>0?'NO DOUBLE':'NO POINTS',`No ${L}. Over to ${name(nextIdx())}.`,'red',2700);later(nextTeam,dbl?2900:2600)}
   save();ui();
 }
 function pickTile(L){
@@ -515,11 +517,11 @@ function ui(){
   $('#nowName').textContent='Now playing: '+T;
   $('#sName').textContent=T;
   $('#sScore').innerHTML=`${fmt(G.scores[G.cur])} points<small>${G.round[G.cur]?`${G.round[G.cur]>0?'+':''}${fmt(G.round[G.cur])} this puzzle`:'&nbsp;'}</small>`;
-  $('#sResult').textContent=spinning?'Spinning…':G.solved?'Puzzle solved. Go to the board for the next puzzle.':G.wedge?(G.wedge.dbl?'Right consonant = DOUBLE your points!':`Landed on ${G.wedge.label}: call a consonant.`):G.free==='any'?'Free letter: call any letter.':G.free?'Free vowel: call a vowel.':G.pick?'Choose an empty tile on the board.':G.last?`Last spin: ${G.last}`:`${T}, spin the wheel, buy a vowel or solve.`;
+  $('#sResult').textContent=spinning?'Spinning…':G.solved?'Puzzle solved. Go to the board for the next puzzle.':G.wedge?(G.wedge.dbl?'Right consonant = '+dblText():`Landed on ${G.wedge.label}: call a consonant.`):G.free==='any'?'Free letter: call any letter.':G.free?'Free vowel: call a vowel.':G.pick?'Choose an empty tile on the board.':G.last?`Last spin: ${G.last}`:`${T}, spin the wheel, buy a vowel or solve.`;
   let st;
   if(G.solved)st=(G.solvedBy!=null?`Solved by ${name(G.solvedBy)}!`:'Answer revealed.')+' Press "Next puzzle" when ready.';
   else if(G.pick)st=`${T}: choose an empty tile to reveal it.`;
-  else if(G.wedge&&G.wedge.dbl)st=`${T}: call a consonant. Right = DOUBLE your points!`;
+  else if(G.wedge&&G.wedge.dbl)st=`${T}: call a consonant. Right = ${dblText()}`;
   else if(G.wedge)st=`${T}: ${G.wedge.value} points per letter. Call a consonant.`;
   else if(G.free==='any')st=`${T}: call any letter for free.`;
   else if(G.free)st=`${T}: call a free vowel.`;
