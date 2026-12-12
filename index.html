@@ -165,7 +165,7 @@ textarea{resize:vertical;line-height:1.45}
 <body>
 <header>
   <div class="brand"><div class="kicker">✦ A FESTIVE GAME FOR EVERYONE ✦</div><h1>🎄 WHEEL OF BLESSING 🎄</h1></div>
-  <div class="meta"><span class="pill" id="pno">PUZZLE 1</span><span class="now" id="nowName">Now playing: Alpha</span></div>
+  <div class="meta"><span class="pill" id="pno">PUZZLE 1</span><span class="now" id="nowName">Now playing: Alpha (Α)</span></div>
   <div class="tools">
     <button data-act="toggle" id="toggleBtn">Show board</button>
     <button data-act="rules">Rules</button>
@@ -185,7 +185,7 @@ textarea{resize:vertical;line-height:1.45}
       <button id="hub" data-act="spin">SPIN</button>
     </div>
     <div class="side" id="side">
-      <div><div class="lab">Now spinning</div><div class="tbig" id="sName">Alpha</div></div>
+      <div><div class="lab">Now spinning</div><div class="tbig" id="sName">Alpha (Α)</div></div>
       <div class="tscore" id="sScore">0</div>
       <div class="result" id="sResult">Press SPIN (or the space bar) to start.</div>
       <div class="stack">
@@ -280,7 +280,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const VOW='AEIOU', KEY='wob-v1', MAXROW=14, CFGVER=4;
+const VOW='AEIOU', KEY='wob-v1', MAXROW=14, CFGVER=5;
 
 /* wheel: the 18 segments from the photo, repeated twice = 36 */
 const SPECIAL={yasoh:'Ya Soh Jin Jia Hoh',tantio:'Tan Tio Liao',heng:'Heng ah!',lobang:'Got Good Lobang?',boleh:'Boleh Pun Chan',sian:'Sian lah!',makan:'Makan Time!'};
@@ -304,7 +304,7 @@ const EFFECTS={
 
 const DEF={
   ver:CFGVER,
-  teams:['Alpha','Beta','Gamma','Delta','Epsilon','Zeta','Theta','Kappa','Lambda','Pi','Sigma','Tau','Phi','Omega'],
+  teams:['Alpha (Α)','Beta (Β)','Gamma (Γ)','Delta (Δ)','Epsilon (Ε)','Zeta (Ζ)','Theta (Θ)','Kappa (Κ)','Lambda (Λ)','Pi (Π)','Sigma (Σ)','Tau (Τ)','Phi (Φ)','Omega (Ω)'],
   puzzles:[
     {c:'Christmas Blessing',a:'GOOD NEWS'},{c:'Christmas Food',a:'LOG CAKE'},{c:'Christmas Story',a:'BABY JESUS'},{c:'Hope of All Nations',a:'JESUS CHRIST'},
     {c:'Christmas Carol',a:'SILENT NIGHT'},{c:'Christmas Carol',a:'JOY TO THE WORLD'},{c:'Name of Jesus',a:'PRINCE OF PEACE'},
@@ -326,8 +326,8 @@ let cfg=clone(DEF), G=null;
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.cfg&&d.G){
   const sp=d.cfg.ver>=2?{...DEF.specials,...(d.cfg.specials||{})}:clone(DEF.specials);
   if(d.cfg.ver===2)for(const k in sp)if(sp[k].type==='double'&&!+sp[k].value)sp[k]={...sp[k],value:100}; /* v2 ignored this box */
-  const old=d.cfg.teams; /* before v4 the default names were Team 1 to Team 14 */
-  if(!(d.cfg.ver>=4)&&old&&old.length===14&&old.every((t,i)=>t==='Team '+(i+1)))delete d.cfg.teams;
+  const old=d.cfg.teams; /* earlier defaults: Team 1 to Team 14, then Alpha to Omega without symbols */
+  if(!(d.cfg.ver>=5)&&old&&old.length===14&&(old.every((t,i)=>t==='Team '+(i+1))||old.every((t,i)=>t===DEF.teams[i].split(' ')[0])))delete d.cfg.teams;
   cfg={...cfg,...d.cfg,specials:sp,ver:CFGVER};G=d.G}}catch(e){}
 if(!G)G=fresh();
 function fix(){const n=cfg.teams.length;for(const k of['scores','round']){G[k]=(G[k]||[]).slice(0,n);while(G[k].length<n)G[k].push(0)}if(G.cur>=n)G.cur=0;if(G.pi>=cfg.puzzles.length)G.pi=0;G.used=G.used||[];if(G.free===true)G.free='vowel';if(!G.free)G.free=null;G.pick=!!G.pick}
@@ -378,7 +378,7 @@ function layout(){
   size=Math.max(200,Math.floor(size));
   wrap.style.width=wrap.style.height=size+'px';$('#side').style.width=side+'px';
   const tb=$('#teams'),n=nT(),w=tb.clientWidth||innerWidth;
-  tb.style.setProperty('--cols',n<=7||w/n>=68?n:Math.ceil(n/2));
+  tb.style.setProperty('--cols',n<=7||w/n>=82?n:Math.ceil(n/2));
 }
 
 /* wheel drawing */
