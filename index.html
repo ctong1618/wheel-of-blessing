@@ -125,6 +125,37 @@ textarea{resize:vertical;line-height:1.45}
 .st .sc{font-weight:800;font-variant-numeric:tabular-nums}
 .st.first{font-size:clamp(19px,3.2vh,26px)}
 
+/* rules: large print, one idea per page */
+#rules{--u:min(1vw,1.78vh);position:fixed;inset:0;z-index:45;background:radial-gradient(ellipse at top,#1b3b4c 0%,#081827 72%);display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(var(--u)*2) calc(var(--u)*3) calc(var(--u)*1.6);gap:calc(var(--u)*1.6);overflow:auto}
+#rules h2{margin:0;text-align:center;font-size:max(30px,calc(var(--u)*5));line-height:1.1;color:var(--gold);text-shadow:0 3px 0 #71313a}
+#rBody{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:calc(var(--u)*2);text-align:center;font-size:max(20px,calc(var(--u)*2.8));line-height:1.3;font-weight:700}
+#rBody p{margin:0}
+.r3,.r2{display:grid;gap:calc(var(--u)*2);width:min(100%,calc(var(--u)*92))}
+.r3{grid-template-columns:repeat(3,minmax(0,1fr))}.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rp{background:var(--deep);border-radius:calc(var(--u)*1.6);padding:calc(var(--u)*2);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.3)}
+.rp b,.rh{font-size:max(24px,calc(var(--u)*3.4));line-height:1.1;color:var(--gold);font-weight:800}
+.rp.go{background:#1d4a37}.rp.stop{background:#7a1f2a}.rp.go b,.rp.stop b{color:#fff}
+.rp ul{margin:0;padding:0;list-style:none;display:grid;gap:calc(var(--u)*1.4)}
+.rart{height:calc(var(--u)*14);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*.6)}
+.rwheel{width:calc(var(--u)*14);height:calc(var(--u)*14);border-radius:50%;border:calc(var(--u)*.6) solid var(--gold);background:repeating-conic-gradient(#b52f3c 0 30deg,#e0ac45 0 60deg,#267653 0 90deg,#2a6f97 0 120deg);position:relative}
+.rwheel::before{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--red);border:calc(var(--u)*.4) solid var(--gold)}
+.rt{display:grid;place-items:center;width:var(--s);height:calc(var(--s)*1.2);font-size:calc(var(--s)*.64);font-weight:800;line-height:1;border-radius:calc(var(--s)*.12);background:var(--cream);color:#102b3b}
+.rt.off{background:#173d50;color:#fff8e8;box-shadow:inset 0 0 0 2px var(--gold)}
+.rt.v{background:#2f8a62;color:#fff}.rt.hit{background:var(--gold)}
+.rtiles{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*.6)}
+.req{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*2.4);font-size:max(30px,calc(var(--u)*7));font-weight:800;line-height:1;color:var(--cream)}
+.req span{display:grid;gap:calc(var(--u)*.8)}.req small{font-size:max(20px,calc(var(--u)*2.6));font-weight:700}.req .tot{color:var(--gold)}
+.rs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*1.2);width:min(100%,calc(var(--u)*94))}
+.rs .rp{padding:calc(var(--u)*2.2) calc(var(--u)*2.4);gap:calc(var(--u)*.8);align-items:flex-start;text-align:left;justify-content:center}
+.rs .rp b{font-size:max(24px,calc(var(--u)*3.8))}.rs{font-size:max(20px,calc(var(--u)*3))}.rs .rp:last-child:nth-child(odd){grid-column:1/-1;align-items:center;text-align:center}
+.rpod{display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--u)*.8)}
+.rpod i{font-style:normal;display:grid;place-items:center;width:calc(var(--u)*13);border-radius:calc(var(--u)*1) calc(var(--u)*1) 0 0;font-size:calc(var(--u)*6);font-weight:800;color:#fff}
+#rNav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#rNav button.control{font-size:max(18px,calc(var(--u)*1.9));min-height:54px;padding:10px 26px}
+#rPage{font-weight:700;font-size:max(18px,calc(var(--u)*1.8))}
+#rNav div{display:flex;gap:10px}
+@media(max-width:760px){.r3,.r2,.rs{grid-template-columns:1fr}#rBody{align-content:start}#rules{--u:1.6vw}.rs .rp:last-child:nth-child(odd){align-items:flex-start;text-align:left}}
+
 @media(max-height:900px){footer,.kicker{display:none}}
 @media(max-height:700px){.tr{display:none}}
 @media(max-width:760px){body{height:auto;min-height:100vh;overflow:auto}main{overflow:visible}header{justify-content:center}.brand{align-items:center}#keys{grid-template-columns:repeat(7,minmax(0,1fr))}.g2,.g3{grid-template-columns:1fr}.sp{grid-template-columns:1fr 1fr}}
@@ -137,6 +168,7 @@ textarea{resize:vertical;line-height:1.45}
   <div class="meta"><span class="pill" id="pno">PUZZLE 1</span><span class="now" id="nowName">Now playing: Team 1</span></div>
   <div class="tools">
     <button data-act="toggle" id="toggleBtn">Show board</button>
+    <button data-act="rules">Rules</button>
     <button data-act="undo" title="Ctrl+Z">Undo</button>
     <button data-act="standings">Standings</button>
     <button data-act="sound" id="soundBtn">Sound on</button>
@@ -186,6 +218,16 @@ textarea{resize:vertical;line-height:1.45}
 <div id="flash" hidden><div class="box"><div class="ft" id="ft"></div><div class="fs" id="fs"></div></div></div>
 <div id="toast"></div>
 <canvas id="fx"></canvas>
+
+<section id="rules" role="dialog" aria-modal="true" aria-labelledby="rTitle" hidden>
+  <h2 id="rTitle"></h2>
+  <div id="rBody"></div>
+  <div id="rNav">
+    <div><button class="control plain" data-act="rClose" id="rSkip">Skip rules</button><button class="control plain" data-act="full">Full screen</button></div>
+    <span id="rPage" aria-live="polite"></span>
+    <div><button class="control plain" data-act="rBack" id="rBack">← Back</button><button class="control primary" data-act="rNext" id="rNext">Next →</button></div>
+  </div>
+</section>
 
 <div class="modal" id="setupDlg"><div class="card wide">
   <h2>Game setup</h2>
@@ -567,6 +609,60 @@ function showStand(final){
   open('#standDlg');if(final){fanfare();confetti()}
 }
 
+/* rules: text is built from Setup so it always matches the game */
+const RULE={
+  prize:s=>s.text||'You win a prize!',double:()=>'Call a right consonant to double your points',freeLetter:()=>'Call any letter for free',
+  pickTile:()=>'Choose an empty tile to reveal',randomLetter:()=>'We reveal a letter for you',loseTurn:()=>'Miss a turn',
+  points:s=>`${fmt(s.value)} points for each letter`,bonus:s=>`${fmt(s.value)} bonus points`,mystery:s=>`Surprise bonus, up to ${fmt(s.value)} points`,
+  freeVowel:()=>'Call a vowel for free',bankrupt:()=>'Lose your points from this puzzle',bankruptAll:()=>'Lose all your points',host:()=>'The host decides'};
+const rt=(l,c,s)=>`<span class="rt ${c||''}" style="--s:calc(var(--u)*${s})">${l}</span>`;
+function rulePages(){
+  const cost=+cfg.vowelCost||0,bonus=+cfg.solveBonus||0,np=cfg.puzzles.length;
+  const sp=ks=>`<div class="rs">${ks.map(k=>`<div class="rp"><b>${esc(SPECIAL[k])}</b><p>${esc((RULE[cfg.specials[k].type]||RULE.host)(cfg.specials[k]))}</p></div>`).join('')}</div>`;
+  const lose=Object.keys(SPECIAL).filter(k=>['loseTurn','bankrupt','bankruptAll'].includes(cfg.specials[k].type)).map(k=>esc(SPECIAL[k]));
+  return[
+    ['How to play',`<div class="r3">
+      <div class="rp"><div class="rart"><div class="rwheel"></div></div><b>1. Spin</b><p>Spin the wheel for points or a surprise.</p></div>
+      <div class="rp"><div class="rart">${rt('S','',11)}</div><b>2. Call</b><p>Call a letter. If it is there, we show it.</p></div>
+      <div class="rp"><div class="rart">${[...'STAR'].map(c=>rt(c,'',6)).join('')}</div><b>3. Solve</b><p>Know the answer? Say it on your turn.</p></div></div>
+      <p>${nT()} teams take turns.</p>`],
+    ['Vowels and consonants',`<div class="r2">
+      <div class="rp"><b>5 vowels</b><div class="rtiles">${[...VOW].map(c=>rt(c,'v',7)).join('')}</div>
+        <p>${cost?`Buy one for ${fmt(cost)} points.`:'Call one for free.'}</p><p>No spin needed.</p><p>Vowels do not earn points.</p></div>
+      <div class="rp"><b>21 consonants</b><div class="rtiles">${[...'BCDFGHJKLMNPQRSTVWXYZ'].map(c=>rt(c,'off',4.4)).join('')}</div>
+        <p>Spin first, then call one.</p><p>Right consonants earn points.</p></div></div>`],
+    ['How you earn points',`<p>You spin 200 and call the letter S.</p>
+      <div class="rtiles" style="flex-wrap:nowrap">${[...'CHRISTMAS'].map(c=>rt(c==='S'?c:'',c==='S'?'hit':'off',8)).join('')}</div>
+      <div class="req"><span>200<small>on the wheel</small></span>×<span>2<small>S on the board</small></span>=<span class="tot">400<small>points</small></span></div>`],
+    ['Keep your turn, or pass it on',`<div class="r2">
+      <div class="rp go"><b>Right letter</b><p>Keep your turn. You can:</p><ul><li>Spin again</li><li>${cost?'Buy a vowel':'Call a vowel'}</li><li>Solve the puzzle</li></ul></div>
+      <div class="rp stop"><b>Next team plays</b><p>Your turn ends with:</p><ul><li>A wrong letter</li><li>A wrong answer</li>${lose.map(l=>`<li>${l}</li>`).join('')}</ul></div></div>`],
+    ['Special spaces on the wheel',sp(['makan','yasoh','heng','tantio'])],
+    ['More special spaces',sp(['lobang','boleh','sian'])],
+    ['The most points wins!',`<div class="rpod"><i style="height:calc(var(--u)*11);background:#2a6f97">2</i><i style="height:calc(var(--u)*16);background:var(--gold);color:#182431">1</i><i style="height:calc(var(--u)*8);background:var(--red)">3</i></div>
+      ${bonus?`<p class="rh">Solve a puzzle: ${fmt(bonus)} bonus points</p>`:''}
+      <p>${np>1?`We play ${np} puzzles. Your points add up all the way.`:'We play 1 puzzle.'}</p>
+      <p>The team with the highest total at the end is the winner.</p>`]];
+}
+let rPg=0;
+const rulesOpen=()=>!$('#rules').hidden;
+const freshGame=()=>!G.pi&&!G.cur&&!G.used.length&&!G.solved&&!G.wedge&&!G.last&&G.scores.every(s=>!s);
+function showRules(i=0){
+  if(spinning)return;const P=rulePages();rPg=Math.max(0,Math.min(P.length-1,i));
+  $('#rTitle').textContent=P[rPg][0];$('#rBody').innerHTML=P[rPg][1];$('#rPage').textContent=`${rPg+1} of ${P.length}`;
+  const last=rPg===P.length-1;$('#rBack').disabled=!rPg;$('#rSkip').textContent=freshGame()?'Skip rules':'Back to game';
+  $('#rNext').textContent=last?(freshGame()?'Start the game':'Back to game'):'Next →';
+  $('#rules').hidden=false;$('#rules').scrollTop=0;fitRules();for(const s of['header','main','#teamsBar'])$(s).inert=true;
+}
+/* shrink a page only if its text is too tall for the window (e.g. long prize text) */
+function fitRules(){
+  const b=$('#rBody');b.style.removeProperty('--u');if(narrow())return;
+  const tall=()=>b.lastElementChild.getBoundingClientRect().bottom-b.firstElementChild.getBoundingClientRect().top>b.clientHeight;
+  for(let k=.96;tall()&&k>.5;k-=.04)b.style.setProperty('--u',`calc(min(1vw,1.78vh)*${k})`);
+}
+function closeRules(){$('#rules').hidden=true;for(const s of['header','main','#teamsBar'])$(s).inert=false}
+const nextRule=()=>rPg>=rulePages().length-1?closeRules():showRules(rPg+1);
+
 /* setup */
 function openSetup(){
   $('#sTeams').value=cfg.teams.join('\n');
@@ -606,13 +702,17 @@ document.addEventListener('click',e=>{
     case'solveBad':solveBad();break;
     case'reveal':reveal();break;
     case'nextPuz':nextPuz();break;
+    case'rules':if(spinning)toast('Wait for the wheel to stop');else{clearTimeout(flashT);hideFlash();showRules()}break;
+    case'rNext':nextRule();break;
+    case'rBack':showRules(rPg-1);break;
+    case'rClose':closeRules();break;
     case'undo':undo();break;
     case'standings':showStand(false);break;
     case'sound':muted=!muted;b.textContent=muted?'Sound off':'Sound on';break;
     case'full':{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(d.requestFullscreen)d.requestFullscreen().catch(()=>toast('Full screen is not available here'));else toast('Full screen is not available here');break}
     case'setup':openSetup();break;
     case'saveSetup':saveSetup();break;
-    case'restart':ask('Restart the game? All scores go back to 0 and play returns to puzzle 1.',()=>{snap();clearTimers();G=fresh();save();closeAll();setView('wheel');drawRot();renderBoard();callout('');ui();toast('New game started')});break;
+    case'restart':ask('Restart the game? All scores go back to 0 and play returns to puzzle 1.',()=>{snap();clearTimers();G=fresh();save();closeAll();setView('wheel');drawRot();renderBoard();callout('');ui();showRules()});break;
     case'tdSave':snap();G.scores[tdIdx]=Math.round(+$('#tdScore').value||0);save();closeAll();ui();break;
     case'tdTurn':if(!spinning){snap();closeAll();G.cur=tdIdx;clearPending();save();setView('wheel');ui();flash('Over to',name(G.cur),'',1500)}break;
     case'close':closeAll();break;
@@ -623,6 +723,13 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if
 addEventListener('keydown',e=>{
   if(document.querySelector('.modal.on')){if(e.key==='Escape')closeAll();return}
   if(e.target.matches('input,textarea,select'))return;
+  if(rulesOpen()){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if([' ','Enter','ArrowRight','PageDown'].includes(e.key)){if(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;e.preventDefault();if(!e.repeat)nextRule()}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();showRules(rPg-1)}
+    else if(e.key==='Escape')closeRules();
+    return;
+  }
   if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();undo()}return}
   if(e.altKey)return;
   const k=e.key;
@@ -633,10 +740,10 @@ addEventListener('keydown',e=>{
   else if(k==='Escape')hideFlash();
   else if(/^[a-z]$/i.test(k))callLetter(k.toUpperCase());
 });
-let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{layout();renderBoard();ui()},120)});
+let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{layout();renderBoard();ui();if(rulesOpen())fitRules()},120)});
 document.addEventListener('fullscreenchange',()=>setTimeout(()=>{layout();renderBoard()},150));
 
-layout();G.view=G.view==='board'?'board':'wheel';setView(G.view);renderBoard();ui();
+layout();G.view=G.view==='board'?'board':'wheel';setView(G.view);renderBoard();ui();if(freshGame())showRules();
 }
 </script>
 </body>
