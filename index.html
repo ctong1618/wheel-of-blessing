@@ -712,7 +712,7 @@ document.addEventListener('click',e=>{
     case'full':{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(d.requestFullscreen)d.requestFullscreen().catch(()=>toast('Full screen is not available here'));else toast('Full screen is not available here');break}
     case'setup':openSetup();break;
     case'saveSetup':saveSetup();break;
-    case'restart':ask('Restart the game? All scores go back to 0 and play returns to puzzle 1.',()=>{snap();clearTimers();G=fresh();save();closeAll();setView('wheel');drawRot();renderBoard();callout('');ui();showRules()});break;
+    case'restart':ask('Restart the game? All scores go back to 0 and play returns to puzzle 1.',()=>{snap();clearTimers();G=fresh();save();closeAll();setView('wheel');drawRot();renderBoard();callout('');ui();toast('New game started')});break;
     case'tdSave':snap();G.scores[tdIdx]=Math.round(+$('#tdScore').value||0);save();closeAll();ui();break;
     case'tdTurn':if(!spinning){snap();closeAll();G.cur=tdIdx;clearPending();save();setView('wheel');ui();flash('Over to',name(G.cur),'',1500)}break;
     case'close':closeAll();break;
@@ -743,7 +743,7 @@ addEventListener('keydown',e=>{
 let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{layout();renderBoard();ui();if(rulesOpen())fitRules()},120)});
 document.addEventListener('fullscreenchange',()=>setTimeout(()=>{layout();renderBoard()},150));
 
-layout();G.view=G.view==='board'?'board':'wheel';setView(G.view);renderBoard();ui();if(freshGame())showRules();
+layout();G.view=G.view==='board'?'board':'wheel';setView(G.view);renderBoard();ui();
 }
 </script>
 </body>
