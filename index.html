@@ -371,14 +371,15 @@ const fanfare=()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i===5?.9:.22
 const cv=$('#wheel'), wrap=$('#wheelWrap'), mainEl=$('main');
 const narrow=()=>innerWidth<760;
 function layout(){
+  /* scoreboard first: its height decides how much room the wheel gets */
+  const tb=$('#teams'),n=nT(),w=tb.clientWidth||innerWidth;
+  tb.style.setProperty('--cols',n<=7||w/n>=82?n:Math.ceil(n/2));
   const W=mainEl.clientWidth-32, H=mainEl.clientHeight-12;
   let size,side;
   if(narrow()){side=Math.min(460,W);size=Math.min(W,innerHeight*.6);$('#wheelView').style.gridTemplateColumns='1fr'}
   else{side=Math.max(250,Math.min(380,W*.3));size=Math.min(H-14,W-side-40,820);$('#wheelView').style.gridTemplateColumns=`auto ${side}px`}
   size=Math.max(200,Math.floor(size));
   wrap.style.width=wrap.style.height=size+'px';$('#side').style.width=side+'px';
-  const tb=$('#teams'),n=nT(),w=tb.clientWidth||innerWidth;
-  tb.style.setProperty('--cols',n<=7||w/n>=82?n:Math.ceil(n/2));
 }
 
 /* wheel drawing */
@@ -683,7 +684,7 @@ function saveSetup(){
   cfg.teams=teams;cfg.puzzles=puzzles;cfg.vowelCost=Math.max(0,+$('#sVowel').value||0);cfg.solveBonus=Math.max(0,+$('#sBonus').value||0);cfg.autoBoard=$('#sAuto').checked;
   document.querySelectorAll('[data-sp]').forEach(s=>{const k=s.dataset.sp;cfg.specials[k]={type:s.value,value:Math.max(0,+document.querySelector(`[data-spv="${k}"]`).value||0),text:document.querySelector(`[data-spt="${k}"]`).value.trim()}});
   fix();if(puzChanged&&!G.solved)G.used=[];
-  save();closeAll();layout();drawWheel();renderBoard();ui();toast('Setup saved');
+  save();closeAll();ui();layout();drawWheel();renderBoard();toast('Setup saved');
 }
 
 let tdIdx=0;
@@ -745,7 +746,7 @@ addEventListener('keydown',e=>{
 let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{layout();renderBoard();ui();if(rulesOpen())fitRules()},120)});
 document.addEventListener('fullscreenchange',()=>setTimeout(()=>{layout();renderBoard()},150));
 
-layout();G.view=G.view==='board'?'board':'wheel';setView(G.view);renderBoard();ui();
+ui();layout();G.view=G.view==='board'?'board':'wheel';setView(G.view);renderBoard();ui();
 }
 </script>
 </body>
