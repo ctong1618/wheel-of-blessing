@@ -49,7 +49,6 @@ button.control:disabled{opacity:.4;cursor:default}
 .tscore{font-size:clamp(18px,3.4vh,30px);font-weight:800;color:var(--gold)}
 .tscore small{display:block;font-size:14px;color:#c4d0d3;font-weight:400}
 .result{border:2px solid #d8b45f88;border-radius:12px;padding:10px 14px;background:#0c2535aa;font-size:clamp(15px,2.3vh,21px);font-weight:700}
-.spins{font-size:clamp(15px,2.3vh,21px);font-weight:700;color:#c4d0d3}.spins.warn{color:#ff8a94}
 .stack{display:flex;flex-direction:column;gap:8px}
 
 /* board view */
@@ -204,7 +203,6 @@ textarea{resize:vertical;line-height:1.45}
     <div class="side" id="side">
       <div><div class="lab">Now spinning</div><div class="tbig" id="sName">Team 1</div></div>
       <div class="tscore" id="sScore">0</div>
-      <div class="spins" id="sSpins"></div>
       <div class="result" id="sResult">Press SPIN (or the space bar) to start.</div>
       <div class="stack">
         <button class="control primary" data-act="spin" id="spinBtn">Spin the wheel</button>
@@ -265,7 +263,7 @@ textarea{resize:vertical;line-height:1.45}
   <div class="g3">
     <label>Vowel cost (0 = free)<input id="sVowel" type="number" min="0" step="10"></label>
     <label>Vowels per turn (0 = no limit)<input id="sVLim" type="number" min="0" step="1"></label>
-    <label>This spin of a turn lands on Sian lah! (0 = off)<input id="sSian" type="number" min="0" step="1"></label>
+    <label>Hidden: this spin of a turn lands on Sian lah! (0 = off)<input id="sSian" type="number" min="0" step="1"></label>
     <label>Bonus for solving<input id="sBonus" type="number" min="0" step="10"></label>
     <label class="chk"><input id="sAuto" type="checkbox"> Jump to the board after a spin that needs it</label>
   </div>
@@ -380,9 +378,9 @@ const nextIdx=()=>(G.cur+1)%nT();
 const add=(t,v)=>{G.scores[t]+=v;G.round[t]+=v};
 const hidden=()=>[...new Set(answer().replace(/[^A-Z]/g,''))].filter(c=>!G.used.includes(c));
 const vLim=()=>Math.max(0,Math.round(+cfg.vowelLimit||0)), vowLeft=()=>!vLim()||G.vUsed<vLim();
-/* spin limit: the team's Nth spin in one turn always lands on Sian lah! so every team gets a go */
+/* hidden spin limit: the team's Nth spin in one turn always lands on Sian lah! so every team gets a go.
+   Nothing on screen reveals it: the audience sees an ordinary Sian lah! */
 const sianN=()=>SEGS.includes('sian')?Math.max(0,Math.round(+cfg.sianSpin||0)):0, sianNext=()=>sianN()>0&&G.spins+1>=sianN();
-const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const consLeft=()=>hidden().some(c=>!VOW.includes(c));
 /* double: award for a team with nothing to double, from the segment's points box in Setup */
 const zeroAward=()=>G.wedge&&G.wedge.zero!=null?G.wedge.zero:100;
@@ -498,7 +496,7 @@ function land(i){
       if(!L){stay(s.label,'No hidden letters left. Spin again!');break}
       G.used.push(L);chime();stay(s.label,`${T} gets a free letter!`,'',()=>{setView('board');renderBoard(L);callout(`Free letter: ${L}`);ui()});break;}
     case'loseTurn':
-      buzz();stay(s.label,G.forced?`${ord(G.spins)} spin: time to let others play. Over to ${name(nextIdx())}.`:`Miss a turn. Over to ${name(nextIdx())}.`,'red',()=>nextTeam());break;
+      buzz();stay(s.label,`Miss a turn. Over to ${name(nextIdx())}.`,'red',()=>nextTeam());break;
     case'bankrupt':{
       const lost=Math.max(0,G.round[G.cur]);G.scores[G.cur]-=lost;G.round[G.cur]-=lost;womp();
       stay(s.label,`Bankrupt! ${T} loses ${fmt(lost)} points from this puzzle.`,'red',()=>nextTeam());break;}
@@ -610,8 +608,6 @@ function ui(){
   $('#sName').textContent=T;
   $('#sScore').innerHTML=`${fmt(G.scores[G.cur])} points<small>${G.round[G.cur]?`${G.round[G.cur]>0?'+':''}${fmt(G.round[G.cur])} this puzzle`:'&nbsp;'}</small>`;
   $('#sResult').textContent=spinning?'Spinning…':G.solved?'Puzzle solved. Go to the board for the next puzzle.':G.wedge?(G.wedge.dbl?'Right consonant = '+dblText():`Landed on ${G.wedge.label}: call a consonant.`):G.free==='any'?'Free letter: call any letter.':G.free?'Free vowel: call a vowel.':G.pick?'Choose an empty tile on the board.':G.last?`Last spin: ${G.last}`:`${T}, spin the wheel${vt?', '+vt:''} or solve.`;
-  const sn=sianN(),sp=$('#sSpins');sp.classList.toggle('warn',sianNext()&&!spinning);
-  sp.textContent=!sn||G.solved?'':spinning?`Spin ${G.spins} this turn`:sianNext()?`Next spin = ${SPECIAL.sian}`:`Spins this turn: ${G.spins} of ${sn-1}`;
   let st;
   if(G.solved)st=(G.solvedBy!=null?`Solved by ${name(G.solvedBy)}!`:'Answer revealed.')+' Press "Next puzzle" when ready.';
   else if(G.pick)st=`${T}: choose an empty tile to reveal it.`;
@@ -621,7 +617,6 @@ function ui(){
   else if(G.free)st=`${T}: call a free vowel.`;
   else if(!consLeft())st=`${T}: no consonants left. ${vt?vt[0].toUpperCase()+vt.slice(1)+' or solve.':'Solve, or pass to the next team.'}`;
   else st=`${T}: ${vt?`spin, ${vt}, or solve.`:'spin or solve.'}`;
-  if(sn&&sianNext()&&!G.solved&&!G.wedge&&!G.free&&!G.pick)st+=` (Next spin = ${SPECIAL.sian})`;
   $('#status').textContent=st;
   $('#board').classList.toggle('pick',!!G.pick&&!G.solved);
   document.querySelectorAll('.key').forEach(b=>{const L=b.dataset.k,v=VOW.includes(L);b.disabled=G.used.includes(L)||G.solved;
@@ -669,7 +664,7 @@ const RULE={
   freeVowel:()=>'Call a vowel for free',bankrupt:()=>'Lose your points from this puzzle',bankruptAll:()=>'Lose all your points',host:()=>'The host decides'};
 const rt=(l,c,s)=>`<span class="rt ${c||''}" style="--s:calc(var(--u)*${s})">${l}</span>`;
 function rulePages(){
-  const cost=+cfg.vowelCost||0,bonus=+cfg.solveBonus||0,lim=vLim(),sn=sianN();
+  const cost=+cfg.vowelCost||0,bonus=+cfg.solveBonus||0,lim=vLim();
   const sp=ks=>`<div class="rs">${ks.map(k=>`<div class="rp"><b>${esc(SPECIAL[k])}</b><p>${esc((RULE[cfg.specials[k].type]||RULE.host)(cfg.specials[k]))}</p></div>`).join('')}</div>`;
   const lose=Object.keys(SPECIAL).filter(k=>['loseTurn','bankrupt','bankruptAll'].includes(cfg.specials[k].type)).map(k=>esc(SPECIAL[k]));
   return[
@@ -688,7 +683,7 @@ function rulePages(){
       <div class="req"><span>200<small>on the wheel</small></span>×<span>2<small>S on the board</small></span>=<span class="tot">400<small>points</small></span></div>`],
     ['Keep your turn, or pass it on',`<div class="r2">
       <div class="rp go"><b>Right letter</b><p>Keep your turn. You can:</p><ul><li>Spin again</li><li>${cost?'Buy a vowel':'Call a vowel'}${lim===1?' (once per turn)':lim?` (${lim} per turn)`:''}</li><li>Solve the puzzle</li></ul></div>
-      <div class="rp stop"><b>Next team plays</b><p>Your turn ends with:</p><ul><li>A wrong letter</li><li>A wrong answer</li>${lose.map(l=>`<li>${l}</li>`).join('')}${sn?`<li>A ${ord(sn)} spin in one turn</li>`:''}</ul></div></div>`],
+      <div class="rp stop"><b>Next team plays</b><p>Your turn ends with:</p><ul><li>A wrong letter</li><li>A wrong answer</li>${lose.map(l=>`<li>${l}</li>`).join('')}</ul></div></div>`],
     ['Special spaces on the wheel',sp(['makan','yasoh','heng','tantio'])],
     ['More special spaces',sp(['lobang','boleh','sian'])],
     ['The most points wins!',`<div class="rpod"><i style="height:calc(var(--u)*11);background:#2a6f97">2</i><i style="height:calc(var(--u)*16);background:var(--gold);color:#182431">1</i><i style="height:calc(var(--u)*8);background:var(--red)">3</i></div>
