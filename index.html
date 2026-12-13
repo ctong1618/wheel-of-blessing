@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wheel of Blessing</title>
-<meta name="claude:search" content="A host-operated Christmas word-puzzle game show for a room full of teams, in the style of a spinning prize wheel and letter board. The host spins a 36-segment wheel, calls letters, and tracks scores for up to 14 teams taking turns, toggling between the wheel and the puzzle board on one screen. Navy and gold festive styling with a team scoreboard, undo, sound effects and editable puzzles.">
+<meta name="claude:search" content="A host-operated Christmas word-puzzle game show for a room full of teams, in the style of a spinning prize wheel and letter board. The host spins an 18-segment wheel, calls letters, and tracks scores for up to 14 teams taking turns, toggling between the wheel and the puzzle board on one screen. Navy and gold festive styling with a team scoreboard, undo, sound effects and editable puzzles.">
 <style>
 /* VOICE: festive church game night, big and readable from the back of a hall
    IDEA: the TV game-show set: one wheel, one lit letter board, a row of team podiums
@@ -282,10 +282,10 @@ const fmt=n=>Number(n||0).toLocaleString();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const VOW='AEIOU', KEY='wob-v1', MAXROW=14, CFGVER=5;
 
-/* wheel: the 18 segments from the photo, repeated twice = 36 */
+/* wheel: the 18 segments from the photo, once each */
 const SPECIAL={yasoh:'Ya Soh Jin Jia Hoh',tantio:'Tan Tio Liao',heng:'Heng ah!',lobang:'Got Good Lobang?',boleh:'Boleh Pun Chan',sian:'Sian lah!',makan:'Makan Time!'};
 const BASE=[200,150,100,50,'yasoh',40,'tantio',30,'heng',500,250,'lobang',15,'boleh',55,'sian',25,'makan'];
-const SEGS=[...BASE,...BASE], N=SEGS.length, ARC=2*Math.PI/N, TAU=2*Math.PI;
+const SEGS=[...BASE], N=SEGS.length, ARC=2*Math.PI/N, TAU=2*Math.PI;
 const PAL=['#b52f3c','#e0ac45','#267653','#2a6f97'];
 const EFFECTS={
   prize:'Prize (announce the text), spin again',
@@ -389,18 +389,18 @@ function drawWheel(){
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const r=size/2,R=r-2,rr=R-Math.max(5,size*.013);c.translate(r,r);
   c.beginPath();c.arc(0,0,R,0,TAU);c.fillStyle='#f4c76b';c.fill();
-  let k=0;
+  let k=0;const plain=t=>!['bankrupt','bankruptAll','loseTurn'].includes(t),M=SEGS.filter((s,i)=>plain(segInfo(i).type)).length;
   SEGS.forEach((s,i)=>{
     const inf=segInfo(i);let bg,fg;
     if(inf.type==='bankrupt'||inf.type==='bankruptAll'){bg='#0b0f14';fg='#f4c76b'}
     else if(inf.type==='loseTurn'){bg='#fff8e8';fg='#b52f3c'}
-    else{bg=PAL[k%4];fg=k%4===1?'#182431':'#fff8e8';k++}
+    else{const c=(k===M-1&&k%4===0)?2:k%4;bg=PAL[c];fg=c===1?'#182431':'#fff8e8';k++}
     const a0=-Math.PI/2+i*ARC;
     c.beginPath();c.moveTo(0,0);c.arc(0,0,rr,a0,a0+ARC);c.closePath();c.fillStyle=bg;c.fill();
     c.strokeStyle='rgba(8,24,39,.6)';c.lineWidth=1.2;c.stroke();
     c.save();c.rotate(a0+ARC/2);c.fillStyle=fg;c.textAlign='right';c.textBaseline='middle';
-    const txt=inf.key?inf.label:String(inf.value);let fs=inf.key?rr*.05:rr*.085;
-    c.font=`800 ${fs}px Arial`;while(c.measureText(txt).width>rr*.6&&fs>6){fs-=.5;c.font=`800 ${fs}px Arial`}
+    const txt=inf.key?inf.label:String(inf.value);let fs=inf.key?rr*.068:rr*.12;
+    c.font=`800 ${fs}px Arial`;while(c.measureText(txt).width>rr*.66&&fs>6){fs-=.5;c.font=`800 ${fs}px Arial`}
     c.fillText(txt,rr-rr*.04,0);c.restore();
   });
   for(let i=0;i<N;i++){const a=-Math.PI/2+i*ARC;c.beginPath();c.arc(Math.cos(a)*(rr-3),Math.sin(a)*(rr-3),Math.max(1.8,rr*.012),0,TAU);c.fillStyle='#fff8e8';c.fill()}
