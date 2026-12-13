@@ -40,9 +40,9 @@ button.control:disabled{opacity:.4;cursor:default}
 .pointer{position:absolute;top:-12px;left:50%;margin-left:-17px;width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:38px solid var(--gold);filter:drop-shadow(0 3px 2px #000c);z-index:2;transform-origin:50% 0}
 .pointer.flick{animation:flick .11s}
 @keyframes flick{50%{transform:rotate(-16deg)}}
-#hub{position:absolute;left:50%;top:50%;width:21%;height:21%;transform:translate(-50%,-50%);border-radius:50%;border:4px solid var(--gold);background:radial-gradient(circle at 40% 35%,#d24452,#7a1f2a);color:var(--cream);font-weight:900;font-size:clamp(13px,2.6vh,26px);cursor:pointer;box-shadow:0 4px 0 #3b0f15,0 0 20px #0008;z-index:3;padding:0}
-#hub:hover:not(:disabled){filter:brightness(1.12)}
-#hub:disabled{cursor:default;filter:saturate(.6)}
+#hub,#drawHub{position:absolute;left:50%;top:50%;width:21%;height:21%;transform:translate(-50%,-50%);border-radius:50%;border:4px solid var(--gold);background:radial-gradient(circle at 40% 35%,#d24452,#7a1f2a);color:var(--cream);font-weight:900;font-size:clamp(13px,2.6vh,26px);cursor:pointer;box-shadow:0 4px 0 #3b0f15,0 0 20px #0008;z-index:3;padding:0}
+#hub:hover:not(:disabled),#drawHub:hover:not(:disabled){filter:brightness(1.12)}
+#hub:disabled,#drawHub:disabled{cursor:default;filter:saturate(.6)}
 .side{display:flex;flex-direction:column;gap:clamp(8px,1.6vh,14px)}
 .lab{color:var(--gold);font-weight:700;font-size:14px}
 .tbig{font-size:clamp(26px,min(3.6vw,6.5vh),56px);font-weight:800;line-height:1.05;text-shadow:0 3px 0 #71313a;overflow-wrap:anywhere}
@@ -92,6 +92,8 @@ footer{text-align:center;color:#e4bd65;font-size:13px;padding:0 10px 8px}
 /* overlays */
 #flash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:30;padding:16px}
 #flash .box{pointer-events:auto;background:#081827ee;border:4px solid var(--gold);border-radius:22px;padding:clamp(16px,3vh,28px) clamp(20px,4vw,46px);text-align:center;max-width:min(900px,94vw);box-shadow:0 0 80px #f4c76b66;animation:pop .35s ease-out}
+#flash.stick{pointer-events:auto;cursor:pointer;background:#08182766}
+.fh{font-size:clamp(14px,2vh,18px);color:#c4d0d3;margin-top:14px;font-weight:700}
 #flash.red .box{border-color:var(--red);box-shadow:0 0 80px #b52f3c88}
 .ft{font-size:clamp(34px,min(7vw,11vh),96px);font-weight:900;color:var(--gold);line-height:1.02;text-shadow:0 4px 0 #71313a}
 #flash.red .ft{color:#ff8a94}
@@ -111,7 +113,7 @@ footer{text-align:center;color:#e4bd65;font-size:13px;padding:0 10px 8px}
 input,textarea,select{background:var(--navy);border:1px solid #d8b45f77;color:var(--cream);border-radius:8px;padding:9px;font-size:16px;font-family:inherit}
 textarea{resize:vertical;line-height:1.45}
 .g2{display:grid;grid-template-columns:1fr 1.6fr;gap:16px}
-.g3{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:16px;margin-top:12px;align-items:end}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;gap:16px;margin-top:12px;align-items:end}
 .card label.chk{flex-direction:row;align-items:center;gap:10px;min-height:44px}
 .chk input{width:22px;height:22px}
 .sp{display:grid;grid-template-columns:1.1fr 1.7fr 90px 1.7fr;gap:8px;align-items:center;margin-bottom:6px}
@@ -156,6 +158,20 @@ textarea{resize:vertical;line-height:1.45}
 #rNav div{display:flex;gap:10px}
 @media(max-width:760px){.r3,.r2,.rs{grid-template-columns:1fr}#rBody{align-content:start}#rules{--u:1.6vw}.rs .rp:last-child:nth-child(odd){align-items:flex-start;text-align:left}}
 
+/* who starts: the team draw */
+#draw{position:fixed;inset:0;z-index:45;background:radial-gradient(ellipse at top,#1b3b4c 0%,#081827 72%);display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:2vh 3vw 1.6vh;gap:1.6vh;overflow:auto}
+#draw h2{margin:0;text-align:center;font-size:clamp(30px,min(5vw,8vh),72px);line-height:1.1;color:var(--gold);text-shadow:0 3px 0 #71313a}
+#drawMid{display:flex;align-items:center;justify-content:center;gap:4vw;min-height:0}
+#drawWrap{position:relative;width:400px;height:400px;flex:none}
+#drawCv{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 5px var(--deep),0 0 50px #f4c76b44,0 16px 34px #000a}
+#dRes{width:min(560px,40vw);text-align:center;font-size:clamp(20px,min(2.4vw,3.6vh),34px);font-weight:700;line-height:1.35}
+#dRes p{margin:0}
+.dWin{font-size:clamp(36px,min(5vw,8vh),80px);font-weight:900;color:var(--gold);line-height:1.05;text-shadow:0 4px 0 #71313a;margin-bottom:2vh}
+#dNav{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+#dNav button.control{font-size:clamp(18px,2.4vh,24px);min-height:54px;padding:10px 26px}
+#dGo{min-width:260px}
+@media(max-width:760px){#drawMid{flex-direction:column}#dRes{width:100%}}
+
 @media(max-height:900px){footer,.kicker{display:none}}
 @media(max-height:700px){.tr{display:none}}
 @media(max-width:760px){body{height:auto;min-height:100vh;overflow:auto}main{overflow:visible}header{justify-content:center}.brand{align-items:center}#keys{grid-template-columns:repeat(7,minmax(0,1fr))}.g2,.g3{grid-template-columns:1fr}.sp{grid-template-columns:1fr 1fr}}
@@ -165,7 +181,7 @@ textarea{resize:vertical;line-height:1.45}
 <body>
 <header>
   <div class="brand"><div class="kicker">✦ A FESTIVE GAME FOR EVERYONE ✦</div><h1>🎄 WHEEL OF BLESSING 🎄</h1></div>
-  <div class="meta"><span class="pill" id="pno">PUZZLE 1</span><span class="now" id="nowName">Now playing: Alpha (Α)</span></div>
+  <div class="meta"><span class="pill" id="pno">PUZZLE 1</span><span class="now" id="nowName">Now playing: Team 1</span></div>
   <div class="tools">
     <button data-act="toggle" id="toggleBtn">Show board</button>
     <button data-act="rules">Rules</button>
@@ -185,7 +201,7 @@ textarea{resize:vertical;line-height:1.45}
       <button id="hub" data-act="spin">SPIN</button>
     </div>
     <div class="side" id="side">
-      <div><div class="lab">Now spinning</div><div class="tbig" id="sName">Alpha (Α)</div></div>
+      <div><div class="lab">Now spinning</div><div class="tbig" id="sName">Team 1</div></div>
       <div class="tscore" id="sScore">0</div>
       <div class="result" id="sResult">Press SPIN (or the space bar) to start.</div>
       <div class="stack">
@@ -215,9 +231,18 @@ textarea{resize:vertical;line-height:1.45}
 <div id="teamsBar"><div id="teams"></div></div>
 <footer>✦ JOY · PEACE · LOVE · HOPE ✦</footer>
 
-<div id="flash" hidden><div class="box"><div class="ft" id="ft"></div><div class="fs" id="fs"></div></div></div>
+<div id="flash" hidden><div class="box"><div class="ft" id="ft"></div><div class="fs" id="fs"></div><div class="fh" id="fh">Click to continue</div></div></div>
 <div id="toast"></div>
 <canvas id="fx"></canvas>
+
+<section id="draw" role="dialog" aria-modal="true" aria-labelledby="dTitle" hidden>
+  <h2 id="dTitle">Who starts?</h2>
+  <div id="drawMid">
+    <div id="drawWrap"><div class="pointer" id="dPtr"></div><canvas id="drawCv" aria-label="Team draw wheel"></canvas><button id="drawHub" data-act="dSpin">SPIN</button></div>
+    <div id="dRes" aria-live="polite"></div>
+  </div>
+  <div id="dNav"><button class="control plain" data-act="dSkip" id="dSkip">Skip</button><button class="control plain" data-act="full">Full screen</button><button class="control primary" data-act="dSpin" id="dGo">Spin</button></div>
+</section>
 
 <section id="rules" role="dialog" aria-modal="true" aria-labelledby="rTitle" hidden>
   <h2 id="rTitle"></h2>
@@ -237,6 +262,7 @@ textarea{resize:vertical;line-height:1.45}
   </div>
   <div class="g3">
     <label>Vowel cost (0 = free)<input id="sVowel" type="number" min="0" step="10"></label>
+    <label>Vowels per turn (0 = no limit)<input id="sVLim" type="number" min="0" step="1"></label>
     <label>Bonus for solving<input id="sBonus" type="number" min="0" step="10"></label>
     <label class="chk"><input id="sAuto" type="checkbox"> Jump to the board after a spin that needs it</label>
   </div>
@@ -280,7 +306,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const VOW='AEIOU', KEY='wob-v1', MAXROW=14, CFGVER=5;
+const VOW='AEIOU', KEY='wob-v1', MAXROW=14, CFGVER=6;
 
 /* wheel: the 18 segments from the photo, once each */
 const SPECIAL={yasoh:'Ya Soh Jin Jia Hoh',tantio:'Tan Tio Liao',heng:'Heng ah!',lobang:'Got Good Lobang?',boleh:'Boleh Pun Chan',sian:'Sian lah!',makan:'Makan Time!'};
@@ -304,12 +330,12 @@ const EFFECTS={
 
 const DEF={
   ver:CFGVER,
-  teams:['Alpha (Α)','Beta (Β)','Gamma (Γ)','Delta (Δ)','Epsilon (Ε)','Zeta (Ζ)','Theta (Θ)','Kappa (Κ)','Lambda (Λ)','Pi (Π)','Sigma (Σ)','Tau (Τ)','Phi (Φ)','Omega (Ω)'],
+  teams:Array.from({length:14},(_,i)=>'Team '+(i+1)),
   puzzles:[
     {c:'Christmas Blessing',a:'GOOD NEWS'},{c:'Christmas Food',a:'LOG CAKE'},{c:'Christmas Story',a:'BABY JESUS'},{c:'Hope of All Nations',a:'JESUS CHRIST'},
     {c:'Christmas Carol',a:'SILENT NIGHT'},{c:'Christmas Carol',a:'JOY TO THE WORLD'},{c:'Name of Jesus',a:'PRINCE OF PEACE'},
     {c:'Christmas Story',a:'WISE MEN FROM THE EAST'},{c:'Bible Verse',a:'GLORY TO GOD IN THE HIGHEST'},{c:'Christmas Story',a:'NO ROOM AT THE INN'}],
-  vowelCost:100, solveBonus:300, autoBoard:true,
+  vowelCost:0, vowelLimit:1, solveBonus:300, autoBoard:true,
   specials:{
     makan:{type:'prize',value:0,text:'Instant Christmas snacks!'},
     yasoh:{type:'prize',value:0,text:'Free prize: a shaker bottle!'},
@@ -319,18 +345,20 @@ const DEF={
     boleh:{type:'randomLetter',value:0,text:''},
     sian:{type:'loseTurn',value:0,text:''}}
 };
+const GREEK=['Alpha (Α)','Beta (Β)','Gamma (Γ)','Delta (Δ)','Epsilon (Ε)','Zeta (Ζ)','Theta (Θ)','Kappa (Κ)','Lambda (Λ)','Pi (Π)','Sigma (Σ)','Tau (Τ)','Phi (Φ)','Omega (Ω)'];
 const clone=o=>JSON.parse(JSON.stringify(o));
-const fresh=()=>({scores:cfg.teams.map(()=>0),round:cfg.teams.map(()=>0),cur:0,pi:0,used:[],solved:false,solvedBy:null,wedge:null,free:null,pick:false,rot:0,last:'',view:'wheel'});
+const fresh=()=>({scores:cfg.teams.map(()=>0),round:cfg.teams.map(()=>0),cur:0,pi:0,used:[],solved:false,solvedBy:null,wedge:null,free:null,pick:false,rot:0,last:'',view:'wheel',vUsed:0,drawn:false});
 
 let cfg=clone(DEF), G=null;
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.cfg&&d.G){
   const sp=d.cfg.ver>=2?{...DEF.specials,...(d.cfg.specials||{})}:clone(DEF.specials);
   if(d.cfg.ver===2)for(const k in sp)if(sp[k].type==='double'&&!+sp[k].value)sp[k]={...sp[k],value:100}; /* v2 ignored this box */
-  const old=d.cfg.teams; /* earlier defaults: Team 1 to Team 14, then Alpha to Omega without symbols */
-  if(!(d.cfg.ver>=5)&&old&&old.length===14&&(old.every((t,i)=>t==='Team '+(i+1))||old.every((t,i)=>t===DEF.teams[i].split(' ')[0])))delete d.cfg.teams;
+  const old=d.cfg.teams; /* the Alpha to Omega names (with or without symbols) go back to Team 1 to Team 14 */
+  if(!(d.cfg.ver>=6)&&old&&old.length===14&&old.every((t,i)=>t===GREEK[i]||t===GREEK[i].split(' ')[0]))delete d.cfg.teams;
+  if(!(d.cfg.ver>=6))d.cfg.vowelCost=0; /* v6: vowels are free, one per turn */
   cfg={...cfg,...d.cfg,specials:sp,ver:CFGVER};G=d.G}}catch(e){}
 if(!G)G=fresh();
-function fix(){const n=cfg.teams.length;for(const k of['scores','round']){G[k]=(G[k]||[]).slice(0,n);while(G[k].length<n)G[k].push(0)}if(G.cur>=n)G.cur=0;if(G.pi>=cfg.puzzles.length)G.pi=0;G.used=G.used||[];if(G.free===true)G.free='vowel';if(!G.free)G.free=null;G.pick=!!G.pick}
+function fix(){const n=cfg.teams.length;for(const k of['scores','round']){G[k]=(G[k]||[]).slice(0,n);while(G[k].length<n)G[k].push(0)}if(G.cur>=n)G.cur=0;if(G.pi>=cfg.puzzles.length)G.pi=0;G.used=G.used||[];if(G.free===true)G.free='vowel';if(!G.free)G.free=null;G.pick=!!G.pick;G.vUsed=+G.vUsed||0}
 fix();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cfg,G}))}catch(e){}};
 
@@ -347,6 +375,7 @@ const answer=()=>puz().a.toUpperCase();
 const nextIdx=()=>(G.cur+1)%nT();
 const add=(t,v)=>{G.scores[t]+=v;G.round[t]+=v};
 const hidden=()=>[...new Set(answer().replace(/[^A-Z]/g,''))].filter(c=>!G.used.includes(c));
+const vLim=()=>Math.max(0,Math.round(+cfg.vowelLimit||0)), vowLeft=()=>!vLim()||G.vUsed<vLim();
 const consLeft=()=>hidden().some(c=>!VOW.includes(c));
 /* double: award for a team with nothing to double, from the segment's points box in Setup */
 const zeroAward=()=>G.wedge&&G.wedge.zero!=null?G.wedge.zero:100;
@@ -411,8 +440,9 @@ new ResizeObserver(drawWheel).observe(wrap);
 
 function spin(){
   if(spinning)return;
+  if(flashCb){dismissFlash();return}
   if(G.solved){toast('Puzzle solved. Press "Next puzzle".');return}
-  if(!consLeft()){toast('No consonants left: buy a vowel or solve');return}
+  if(!consLeft()){toast('No consonants left: call a vowel or solve');return}
   clearTimers();hideFlash();callout('');snap();setView('wheel');
   clearPending();spinning=true;ui();A();
   const start=G.rot;let target=start+TAU*(5+Math.random()*2)+Math.random()*TAU;
@@ -426,55 +456,54 @@ function spin(){
   })(t0);
 }
 
-const toBoard=ms=>{if(cfg.autoBoard)later(()=>{hideFlash();setView('board');ui()},ms)};
+/* each spin result stays on screen until the host clicks; then the next step happens */
 function land(i){
   const s=segInfo(i),T=name(G.cur);G.last=s.label;
+  const stay=(t,sub,cls,cb)=>flash(t,sub,cls,0,cb),board=()=>{if(cfg.autoBoard){setView('board');ui()}};
   switch(s.type){
     case'points':
       G.wedge={label:s.label,value:s.value};chime();
-      flash(s.key?s.label:s.value+' POINTS',`${s.key?s.value+' points per letter. ':'Per letter. '}${T}, call a consonant!`,'',cfg.autoBoard?1900:3000);
-      toBoard(2000);break;
+      stay(s.key?s.label:s.value+' POINTS',`${s.key?s.value+' points per letter. ':'Per letter. '}${T}, call a consonant!`,'',board);break;
     case'bonus':case'mystery':{
       let v=s.value;if(s.type==='mystery'){const o=[.1,.2,.3,.5,1].map(x=>Math.max(10,Math.round(v*x/10)*10));v=o[Math.floor(Math.random()*o.length)]}
-      add(G.cur,v);G.last=`${s.label} +${v}`;fanfare();flash(s.label,`+${v} points for ${T}! Spin again.`,'',3200);break;}
+      add(G.cur,v);G.last=`${s.label} +${v}`;fanfare();stay(s.label,`+${v} points for ${T}! Spin again.`);break;}
     case'double':
       G.wedge={label:s.label,value:0,dbl:true,zero:s.value};chime();
-      flash(s.label,'Right consonant = '+dblText(),'',cfg.autoBoard?2600:3600);toBoard(2700);break;
+      stay(s.label,'Right consonant = '+dblText(),'',board);break;
     case'prize':{
       const txt=s.text||'You win a prize!';fanfare();confetti();G.last=`${s.label} ${txt}`;
-      flash(s.label,`${txt} Well done ${T}. Spin again!`,'',4200);break;}
+      stay(s.label,`${txt} Well done ${T}. Spin again!`);break;}
     case'freeVowel':
-      G.free='vowel';chime();flash(s.label,`${T}, call a FREE vowel!`,'',2200);toBoard(2300);break;
+      G.free='vowel';chime();stay(s.label,`${T}, call a FREE vowel!`,'',board);break;
     case'freeLetter':
-      G.free='any';chime();flash(s.label,`${T}, call any letter for FREE: vowel or consonant!`,'',2600);toBoard(2700);break;
+      G.free='any';chime();stay(s.label,`${T}, call any letter for FREE: vowel or consonant!`,'',board);break;
     case'pickTile':
-      G.pick=true;chime();flash(s.label,`${T}, choose an empty tile to reveal!`,'',2400);
-      later(()=>{hideFlash();setView('board');ui()},2500);break;
+      G.pick=true;chime();stay(s.label,`${T}, choose an empty tile to reveal!`,'',()=>{setView('board');ui()});break;
     case'randomLetter':{
       const h=hidden(),L=h[Math.floor(Math.random()*h.length)];
-      if(!L){flash(s.label,'No hidden letters left. Spin again!','',2600);break}
-      G.used.push(L);chime();flash(s.label,`${T} gets a free letter!`,'',2200);
-      later(()=>{hideFlash();setView('board');renderBoard(L);callout(`Free letter: ${L}`);ui()},2300);break;}
+      if(!L){stay(s.label,'No hidden letters left. Spin again!');break}
+      G.used.push(L);chime();stay(s.label,`${T} gets a free letter!`,'',()=>{setView('board');renderBoard(L);callout(`Free letter: ${L}`);ui()});break;}
     case'loseTurn':
-      buzz();flash(s.label,`Miss a turn. Over to ${name(nextIdx())}.`,'red',2600);later(nextTeam,2700);break;
+      buzz();stay(s.label,`Miss a turn. Over to ${name(nextIdx())}.`,'red',()=>nextTeam());break;
     case'bankrupt':{
       const lost=Math.max(0,G.round[G.cur]);G.scores[G.cur]-=lost;G.round[G.cur]-=lost;womp();
-      flash(s.label,`Bankrupt! ${T} loses ${fmt(lost)} points from this puzzle.`,'red',3000);later(nextTeam,3100);break;}
+      stay(s.label,`Bankrupt! ${T} loses ${fmt(lost)} points from this puzzle.`,'red',()=>nextTeam());break;}
     case'bankruptAll':{
       const lost=G.scores[G.cur];G.scores[G.cur]=0;G.round[G.cur]=0;womp();
-      flash(s.label,`Bankrupt! ${T} loses all ${fmt(lost)} points.`,'red',3000);later(nextTeam,3100);break;}
-    default:flash(s.label,'Host decides!','',3000);
+      stay(s.label,`Bankrupt! ${T} loses all ${fmt(lost)} points.`,'red',()=>nextTeam());break;}
+    default:stay(s.label,'Host decides!');
   }
   save();ui();
 }
 
 function nextTeam(step=1){
-  clearTimers();G.cur=(G.cur+(typeof step==='number'?step:1)+nT())%nT();clearPending();G.last='';
+  clearTimers();G.cur=(G.cur+(typeof step==='number'?step:1)+nT())%nT();clearPending();G.last='';G.vUsed=0;
   save();setView('wheel');callout('');ui();flash('Over to',name(G.cur),'',1500);
 }
 
 function callLetter(L){
   if(spinning)return;
+  if(flashCb){const c=G.cur;dismissFlash();if(G.cur!==c)return}
   if(G.solved){toast('This puzzle is solved. Press "Next puzzle".');return}
   if(G.pick){toast('Click an empty tile on the board to reveal it');return}
   if(G.used.includes(L)){toast(L+' has already been called');return}
@@ -482,10 +511,11 @@ function callLetter(L){
   if(G.free==='vowel'&&!isV){toast('Free vowel: call A, E, I, O or U');return}
   if(!isV&&!G.wedge&&G.free!=='any'){toast('Spin the wheel before calling a consonant');return}
   if(isV&&G.wedge){toast(`Call a consonant for the ${G.wedge.label} spin first`);return}
-  const cost=isV&&!G.free?(+cfg.vowelCost||0):0;
+  if(isV&&!G.free&&!vowLeft()){toast(`${name(G.cur)} has had ${vLim()>1?vLim()+' vowels':'its vowel'} this turn. Spin or solve.`);return}
+  const cost=isV&&!G.free?(+cfg.vowelCost||0):0,counts=isV&&!G.free;
   if(cost>0&&G.scores[G.cur]<cost){toast(`${name(G.cur)} needs ${cost} points to buy a vowel`);return}
   clearTimers();hideFlash();snap();setView('board');
-  G.used.push(L);if(cost){G.scores[G.cur]-=cost;G.round[G.cur]-=cost}
+  G.used.push(L);if(counts)G.vUsed++;if(cost){G.scores[G.cur]-=cost;G.round[G.cur]-=cost}
   const n=[...answer()].filter(c=>c===L).length,val=!isV&&G.wedge?G.wedge.value:0,dbl=!isV&&!!G.wedge&&!!G.wedge.dbl,zero=dbl?zeroAward():0;
   clearPending();renderBoard(L);
   if(n>0&&dbl){
@@ -517,7 +547,7 @@ function nextPuz(){
   const go=()=>{
     if(G.pi+1>=cfg.puzzles.length){showStand(true);return}
     snap();clearTimers();G.pi++;G.used=[];G.solved=false;G.solvedBy=null;clearPending();G.last='';
-    G.round=G.round.map(()=>0);G.cur=nextIdx();save();renderBoard();callout('');setView('wheel');ui();
+    G.round=G.round.map(()=>0);G.cur=nextIdx();G.vUsed=0;save();renderBoard();callout('');setView('wheel');ui();
     flash(`Puzzle ${G.pi+1}`,`${name(G.cur)} spins first`,'',2200);
   };
   if(!G.solved)ask('This puzzle is not solved yet. Skip to the next one?',go);
@@ -560,12 +590,12 @@ function setView(v){
   save();
 }
 function ui(){
-  const T=name(G.cur),cost=+cfg.vowelCost||0;
+  const T=name(G.cur),cost=+cfg.vowelCost||0,vt=!vowLeft()?'':cost?`buy a vowel (${cost} points)`:vLim()===1?'call your free vowel':'call a free vowel';
   $('#pno').textContent=`PUZZLE ${G.pi+1} OF ${cfg.puzzles.length}`;
   $('#nowName').textContent='Now playing: '+T;
   $('#sName').textContent=T;
   $('#sScore').innerHTML=`${fmt(G.scores[G.cur])} points<small>${G.round[G.cur]?`${G.round[G.cur]>0?'+':''}${fmt(G.round[G.cur])} this puzzle`:'&nbsp;'}</small>`;
-  $('#sResult').textContent=spinning?'Spinning…':G.solved?'Puzzle solved. Go to the board for the next puzzle.':G.wedge?(G.wedge.dbl?'Right consonant = '+dblText():`Landed on ${G.wedge.label}: call a consonant.`):G.free==='any'?'Free letter: call any letter.':G.free?'Free vowel: call a vowel.':G.pick?'Choose an empty tile on the board.':G.last?`Last spin: ${G.last}`:`${T}, spin the wheel, buy a vowel or solve.`;
+  $('#sResult').textContent=spinning?'Spinning…':G.solved?'Puzzle solved. Go to the board for the next puzzle.':G.wedge?(G.wedge.dbl?'Right consonant = '+dblText():`Landed on ${G.wedge.label}: call a consonant.`):G.free==='any'?'Free letter: call any letter.':G.free?'Free vowel: call a vowel.':G.pick?'Choose an empty tile on the board.':G.last?`Last spin: ${G.last}`:`${T}, spin the wheel${vt?', '+vt:''} or solve.`;
   let st;
   if(G.solved)st=(G.solvedBy!=null?`Solved by ${name(G.solvedBy)}!`:'Answer revealed.')+' Press "Next puzzle" when ready.';
   else if(G.pick)st=`${T}: choose an empty tile to reveal it.`;
@@ -573,12 +603,12 @@ function ui(){
   else if(G.wedge)st=`${T}: ${G.wedge.value} points per letter. Call a consonant.`;
   else if(G.free==='any')st=`${T}: call any letter for free.`;
   else if(G.free)st=`${T}: call a free vowel.`;
-  else if(!consLeft())st=`${T}: no consonants left. ${cost?`Buy a vowel (${cost})`:'Call a vowel'} or solve.`;
-  else st=`${T}: spin, ${cost?`buy a vowel (${cost} points)`:'call a vowel'}, or solve.`;
+  else if(!consLeft())st=`${T}: no consonants left. ${vt?vt[0].toUpperCase()+vt.slice(1)+' or solve.':'Solve, or pass to the next team.'}`;
+  else st=`${T}: ${vt?`spin, ${vt}, or solve.`:'spin or solve.'}`;
   $('#status').textContent=st;
   $('#board').classList.toggle('pick',!!G.pick&&!G.solved);
   document.querySelectorAll('.key').forEach(b=>{const L=b.dataset.k,v=VOW.includes(L);b.disabled=G.used.includes(L)||G.solved;
-    const ok=G.pick?false:G.free==='any'?true:v?(!G.wedge&&(G.free||G.scores[G.cur]>=cost)):!!G.wedge;b.classList.toggle('dim',!ok)});
+    const ok=G.pick?false:G.free==='any'?true:v?(!G.wedge&&(G.free||(vowLeft()&&G.scores[G.cur]>=cost))):!!G.wedge;b.classList.toggle('dim',!ok)});
   for(const id of['#hub','#spinBtn','#spin2'])$(id).disabled=spinning||G.solved;
   for(const id of['#okBtn','#badBtn','#revBtn'])$(id).disabled=G.solved;
   $('#nextBtn').classList.toggle('glow',G.solved);
@@ -586,9 +616,11 @@ function ui(){
 }
 
 /* overlays */
-let flashT=0,toastT=0;
-function flash(t,s,cls,ms=2400){const f=$('#flash');f.className=cls||'';$('#ft').textContent=t;$('#fs').textContent=s;f.hidden=false;const b=f.firstElementChild;b.style.animation='none';void b.offsetWidth;b.style.animation='';clearTimeout(flashT);flashT=setTimeout(hideFlash,ms)}
-function hideFlash(){$('#flash').hidden=true}
+let flashT=0,toastT=0,flashCb=null;
+/* ms=0: stays until the host clicks (or presses Space, Enter or Esc); then cb runs */
+function flash(t,s,cls,ms=2400,cb){const f=$('#flash');f.className=(cls||'')+(ms?'':' stick');$('#ft').textContent=t;$('#fs').textContent=s;$('#fh').hidden=!!ms;f.hidden=false;const b=f.firstElementChild;b.style.animation='none';void b.offsetWidth;b.style.animation='';clearTimeout(flashT);flashCb=null;if(ms)flashT=setTimeout(hideFlash,ms);else flashCb=cb||(()=>{})}
+function hideFlash(){$('#flash').hidden=true;flashCb=null}
+function dismissFlash(){const cb=flashCb;hideFlash();if(cb)cb()}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
 function confetti(){
   if(reduce)return;const c=$('#fx'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
@@ -620,7 +652,7 @@ const RULE={
   freeVowel:()=>'Call a vowel for free',bankrupt:()=>'Lose your points from this puzzle',bankruptAll:()=>'Lose all your points',host:()=>'The host decides'};
 const rt=(l,c,s)=>`<span class="rt ${c||''}" style="--s:calc(var(--u)*${s})">${l}</span>`;
 function rulePages(){
-  const cost=+cfg.vowelCost||0,bonus=+cfg.solveBonus||0,np=cfg.puzzles.length;
+  const cost=+cfg.vowelCost||0,bonus=+cfg.solveBonus||0,lim=vLim();
   const sp=ks=>`<div class="rs">${ks.map(k=>`<div class="rp"><b>${esc(SPECIAL[k])}</b><p>${esc((RULE[cfg.specials[k].type]||RULE.host)(cfg.specials[k]))}</p></div>`).join('')}</div>`;
   const lose=Object.keys(SPECIAL).filter(k=>['loseTurn','bankrupt','bankruptAll'].includes(cfg.specials[k].type)).map(k=>esc(SPECIAL[k]));
   return[
@@ -628,23 +660,23 @@ function rulePages(){
       <div class="rp"><div class="rart"><div class="rwheel"></div></div><b>1. Spin</b><p>Spin the wheel for points or a surprise.</p></div>
       <div class="rp"><div class="rart">${rt('S','',11)}</div><b>2. Call</b><p>Call a letter. If it is there, we show it.</p></div>
       <div class="rp"><div class="rart">${[...'STAR'].map(c=>rt(c,'',6)).join('')}</div><b>3. Solve</b><p>Know the answer? Say it on your turn.</p></div></div>
-      <p>${nT()} teams take turns.</p>`],
+      <p>${nT()} teams take turns. A spin picks who starts.</p>`],
     ['Vowels and consonants',`<div class="r2">
       <div class="rp"><b>5 vowels</b><div class="rtiles">${[...VOW].map(c=>rt(c,'v',7)).join('')}</div>
-        <p>${cost?`Buy one for ${fmt(cost)} points.`:'Call one for free.'}</p><p>No spin needed.</p><p>Vowels do not earn points.</p></div>
+        <p>${cost?`Buy one for ${fmt(cost)} points.`:'Free to call. No spin needed.'}</p>${lim?`<p class="rh">${lim===1?'One':lim} per turn</p>`:''}${cost?'<p>No spin needed.</p>':''}<p>Vowels do not earn points.</p></div>
       <div class="rp"><b>21 consonants</b><div class="rtiles">${[...'BCDFGHJKLMNPQRSTVWXYZ'].map(c=>rt(c,'off',4.4)).join('')}</div>
         <p>Spin first, then call one.</p><p>Right consonants earn points.</p></div></div>`],
     ['How you earn points',`<p>You spin 200 and call the letter S.</p>
       <div class="rtiles" style="flex-wrap:nowrap">${[...'CHRISTMAS'].map(c=>rt(c==='S'?c:'',c==='S'?'hit':'off',8)).join('')}</div>
       <div class="req"><span>200<small>on the wheel</small></span>×<span>2<small>S on the board</small></span>=<span class="tot">400<small>points</small></span></div>`],
     ['Keep your turn, or pass it on',`<div class="r2">
-      <div class="rp go"><b>Right letter</b><p>Keep your turn. You can:</p><ul><li>Spin again</li><li>${cost?'Buy a vowel':'Call a vowel'}</li><li>Solve the puzzle</li></ul></div>
+      <div class="rp go"><b>Right letter</b><p>Keep your turn. You can:</p><ul><li>Spin again</li><li>${cost?'Buy a vowel':'Call a vowel'}${lim===1?' (once per turn)':lim?` (${lim} per turn)`:''}</li><li>Solve the puzzle</li></ul></div>
       <div class="rp stop"><b>Next team plays</b><p>Your turn ends with:</p><ul><li>A wrong letter</li><li>A wrong answer</li>${lose.map(l=>`<li>${l}</li>`).join('')}</ul></div></div>`],
     ['Special spaces on the wheel',sp(['makan','yasoh','heng','tantio'])],
     ['More special spaces',sp(['lobang','boleh','sian'])],
     ['The most points wins!',`<div class="rpod"><i style="height:calc(var(--u)*11);background:#2a6f97">2</i><i style="height:calc(var(--u)*16);background:var(--gold);color:#182431">1</i><i style="height:calc(var(--u)*8);background:var(--red)">3</i></div>
       ${bonus?`<p class="rh">Solve a puzzle: ${fmt(bonus)} bonus points</p>`:''}
-      <p>${np>1?`We play ${np} puzzles. Your points add up all the way.`:'We play 1 puzzle.'}</p>
+      <p>Your points add up across all the puzzles.</p>
       <p>The team with the highest total at the end is the winner.</p>`]];
 }
 let rPg=0;
@@ -666,11 +698,66 @@ function fitRules(){
 function closeRules(){$('#rules').hidden=true;for(const s of['header','main','#teamsBar'])$(s).inert=false}
 const nextRule=()=>rPg>=rulePages().length-1?closeRules():showRules(rPg+1);
 
+/* who starts: a spin of a team wheel at the start of a game; play then goes round in number order */
+let dRot=0,dSpinning=false,dPick=null;
+const drawOpen=()=>!$('#draw').hidden;
+const tLab=i=>/^Team \d+$/i.test(name(i))?name(i).replace(/^Team /i,''):name(i);
+function drawTeams(){
+  const w=$('#drawWrap'),cvs=$('#drawCv');
+  const size=Math.max(220,Math.floor(Math.min(innerHeight-(narrow()?330:220),innerWidth*(narrow()?.9:.5),760)));
+  w.style.width=w.style.height=size+'px';
+  const dpr=window.devicePixelRatio||1;cvs.width=cvs.height=Math.round(size*dpr);
+  const c=cvs.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const n=nT(),arc=TAU/n,r=size/2,R=r-2,rr=R-Math.max(5,size*.013);c.translate(r,r);
+  c.beginPath();c.arc(0,0,R,0,TAU);c.fillStyle='#f4c76b';c.fill();
+  for(let i=0;i<n;i++){
+    const k=(i===n-1&&i%4===0)?2:i%4,a0=-Math.PI/2+i*arc;
+    c.beginPath();c.moveTo(0,0);c.arc(0,0,rr,a0,a0+arc);c.closePath();c.fillStyle=PAL[k];c.fill();
+    c.strokeStyle='rgba(8,24,39,.6)';c.lineWidth=1.2;c.stroke();
+    c.save();c.rotate(a0+arc/2);c.fillStyle=k===1?'#182431':'#fff8e8';c.textAlign='right';c.textBaseline='middle';
+    const txt=tLab(i);let fs=Math.min(rr*.17,rr*Math.sin(arc/2)*1.2);c.font=`800 ${fs}px Arial`;
+    while(c.measureText(txt).width>rr*.6&&fs>6){fs-=.5;c.font=`800 ${fs}px Arial`}
+    c.fillText(txt,rr*.93,0);if(txt==='6'||txt==='9'){const w=c.measureText(txt).width;c.fillRect(rr*.93-w,fs*.5,w,Math.max(2,fs*.1))} /* underline so 6 and 9 differ upside down */
+    c.restore();
+  }
+  cvs.style.transform=`rotate(${dRot}rad)`;
+}
+function showDraw(){
+  if(spinning)return;dPick=null;closeAll();closeRules();hideFlash();
+  $('#draw').hidden=false;for(const s of['header','main','#teamsBar'])$(s).inert=true;
+  $('#dRes').innerHTML='<p>Spin the wheel to pick the team that plays first.</p>';
+  const g=$('#dGo');g.textContent='Spin';g.dataset.act='dSpin';g.disabled=false;$('#drawHub').disabled=false;
+  const k=$('#dSkip');k.hidden=false;k.textContent=`Skip: ${name(0)} starts`;
+  drawTeams();
+}
+function closeDraw(){$('#draw').hidden=true;for(const s of['header','main','#teamsBar'])$(s).inert=false}
+function drawSpin(){
+  if(dSpinning||dPick!=null)return;dSpinning=true;A();
+  $('#dGo').disabled=$('#drawHub').disabled=true;$('#dSkip').hidden=true;$('#dRes').innerHTML='<p>Spinning…</p>';
+  const n=nT(),arc=TAU/n,at=r=>Math.floor((((-r)%TAU+TAU)%TAU)/arc)%n;
+  const start=dRot;let target=start+TAU*(4+Math.random()*2)+Math.random()*TAU;
+  const f=((((-target)%TAU+TAU)%TAU)%arc)/arc;if(f<.15)target-=arc*.2;if(f>.85)target+=arc*.2;
+  const dur=reduce?1500:5000+Math.random()*1200,t0=performance.now(),cvs=$('#drawCv'),ptr=$('#dPtr');let last=at(start);
+  (function step(now){
+    const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,4);dRot=start+(target-start)*e;cvs.style.transform=`rotate(${dRot}rad)`;
+    const s=at(dRot);if(s!==last){last=s;tick();if(!reduce){ptr.classList.remove('flick');void ptr.offsetWidth;ptr.classList.add('flick')}}
+    if(t<1)requestAnimationFrame(step);else{dSpinning=false;dRot%=TAU;drawPicked(at(dRot))}
+  })(t0);
+}
+function drawPicked(i){
+  dPick=i;snap();G.cur=i;G.drawn=true;G.vUsed=0;clearPending();G.last='';save();ui();fanfare();confetti();
+  const n=nT(),seq=Array.from({length:n},(_,k)=>(i+k)%n);
+  $('#dRes').innerHTML=`<div class="dWin">${esc(name(i))} starts!</div><p>Order of play:</p><p>${seq.map(j=>esc(tLab(j))).join(' → ')}</p>`;
+  const g=$('#dGo');g.textContent='Start the game';g.dataset.act='dStart';g.disabled=false;
+}
+function drawStart(){closeDraw();setView('wheel');ui();flash("Let's play!",`${name(G.cur)} spins first`,'',2400)}
+function drawSkip(){snap();G.cur=0;G.drawn=true;G.vUsed=0;save();closeDraw();setView('wheel');ui()}
+
 /* setup */
 function openSetup(){
   $('#sTeams').value=cfg.teams.join('\n');
   $('#sPuz').value=cfg.puzzles.map(p=>`${p.c} | ${p.a}`).join('\n');
-  $('#sVowel').value=cfg.vowelCost;$('#sBonus').value=cfg.solveBonus;$('#sAuto').checked=!!cfg.autoBoard;
+  $('#sVowel').value=cfg.vowelCost;$('#sVLim').value=vLim();$('#sBonus').value=cfg.solveBonus;$('#sAuto').checked=!!cfg.autoBoard;
   $('#sSpecial').innerHTML=Object.keys(SPECIAL).map(k=>{const sp=cfg.specials[k];return`<div class="sp"><b>${esc(SPECIAL[k])}</b><select data-sp="${k}" aria-label="${esc(SPECIAL[k])} effect">${Object.entries(EFFECTS).map(([v,l])=>`<option value="${v}"${sp.type===v?' selected':''}>${esc(l)}</option>`).join('')}</select><input type="number" min="0" step="10" data-spv="${k}" value="${+sp.value||0}" aria-label="${esc(SPECIAL[k])} points"><input type="text" data-spt="${k}" value="${esc(sp.text||'')}" placeholder="Prize text" aria-label="${esc(SPECIAL[k])} announcement"></div>`}).join('');
   open('#setupDlg');
 }
@@ -681,7 +768,7 @@ function saveSetup(){
   if(!puzzles.length){toast('Enter at least 1 puzzle');return}
   snap();
   const puzChanged=JSON.stringify(puz())!==JSON.stringify(puzzles[G.pi]);
-  cfg.teams=teams;cfg.puzzles=puzzles;cfg.vowelCost=Math.max(0,+$('#sVowel').value||0);cfg.solveBonus=Math.max(0,+$('#sBonus').value||0);cfg.autoBoard=$('#sAuto').checked;
+  cfg.teams=teams;cfg.puzzles=puzzles;cfg.vowelCost=Math.max(0,+$('#sVowel').value||0);cfg.vowelLimit=Math.max(0,Math.round(+$('#sVLim').value||0));cfg.solveBonus=Math.max(0,+$('#sBonus').value||0);cfg.autoBoard=$('#sAuto').checked;
   document.querySelectorAll('[data-sp]').forEach(s=>{const k=s.dataset.sp;cfg.specials[k]={type:s.value,value:Math.max(0,+document.querySelector(`[data-spv="${k}"]`).value||0),text:document.querySelector(`[data-spt="${k}"]`).value.trim()}});
   fix();if(puzChanged&&!G.solved)G.used=[];
   save();closeAll();ui();layout();drawWheel();renderBoard();toast('Setup saved');
@@ -706,6 +793,9 @@ document.addEventListener('click',e=>{
     case'reveal':reveal();break;
     case'nextPuz':nextPuz();break;
     case'rules':if(spinning)toast('Wait for the wheel to stop');else{clearTimeout(flashT);hideFlash();showRules()}break;
+    case'dSpin':drawSpin();break;
+    case'dStart':drawStart();break;
+    case'dSkip':drawSkip();break;
     case'rNext':nextRule();break;
     case'rBack':showRules(rPg-1);break;
     case'rClose':closeRules();break;
@@ -715,17 +805,22 @@ document.addEventListener('click',e=>{
     case'full':{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(d.requestFullscreen)d.requestFullscreen().catch(()=>toast('Full screen is not available here'));else toast('Full screen is not available here');break}
     case'setup':openSetup();break;
     case'saveSetup':saveSetup();break;
-    case'restart':ask('Restart the game? All scores go back to 0 and play returns to puzzle 1.',()=>{snap();clearTimers();G=fresh();save();closeAll();setView('wheel');drawRot();renderBoard();callout('');ui();toast('New game started')});break;
+    case'restart':ask('Restart the game? All scores go back to 0 and play returns to puzzle 1.',()=>{snap();clearTimers();G=fresh();save();closeAll();setView('wheel');drawRot();renderBoard();callout('');ui();showDraw()});break;
     case'tdSave':snap();G.scores[tdIdx]=Math.round(+$('#tdScore').value||0);save();closeAll();ui();break;
-    case'tdTurn':if(!spinning){snap();closeAll();G.cur=tdIdx;clearPending();save();setView('wheel');ui();flash('Over to',name(G.cur),'',1500)}break;
+    case'tdTurn':if(!spinning){snap();closeAll();G.cur=tdIdx;G.vUsed=0;clearPending();save();setView('wheel');ui();flash('Over to',name(G.cur),'',1500)}break;
     case'close':closeAll();break;
   }
 });
-$('#flash').addEventListener('click',hideFlash);
+$('#flash').addEventListener('click',dismissFlash);
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeAll()}));
 addEventListener('keydown',e=>{
   if(document.querySelector('.modal.on')){if(e.key==='Escape')closeAll();return}
   if(e.target.matches('input,textarea,select'))return;
+  if(drawOpen()){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if([' ','Enter'].includes(e.key)){if(e.target.closest&&e.target.closest('button'))return;e.preventDefault();if(!e.repeat)(dPick==null?drawSpin():drawStart())}
+    return;
+  }
   if(rulesOpen()){
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     if([' ','Enter','ArrowRight','PageDown'].includes(e.key)){if(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;e.preventDefault();if(!e.repeat)nextRule()}
@@ -736,6 +831,7 @@ addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();undo()}return}
   if(e.altKey)return;
   const k=e.key;
+  if(flashCb&&(k===' '||k==='Enter'||k==='Escape')){e.preventDefault();if(!e.repeat)dismissFlash();return}
   if(k===' '){e.preventDefault();spin()}
   else if(k==='Tab'){e.preventDefault();setView(G.view==='wheel'?'board':'wheel');ui()}
   else if(k==='ArrowRight'&&!spinning){snap();nextTeam(1)}
@@ -743,10 +839,11 @@ addEventListener('keydown',e=>{
   else if(k==='Escape')hideFlash();
   else if(/^[a-z]$/i.test(k))callLetter(k.toUpperCase());
 });
-let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{layout();renderBoard();ui();if(rulesOpen())fitRules()},120)});
+let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{layout();renderBoard();ui();if(rulesOpen())fitRules();if(drawOpen())drawTeams()},120)});
 document.addEventListener('fullscreenchange',()=>setTimeout(()=>{layout();renderBoard()},150));
 
 ui();layout();G.view=G.view==='board'?'board':'wheel';setView(G.view);renderBoard();ui();
+if(freshGame()&&!G.drawn)showDraw();
 }
 </script>
 </body>
