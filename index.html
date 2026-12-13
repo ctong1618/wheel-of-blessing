@@ -381,6 +381,8 @@ const vLim=()=>Math.max(0,Math.round(+cfg.vowelLimit||0)), vowLeft=()=>!vLim()||
 /* hidden spin limit: the team's Nth spin in one turn always lands on Sian lah! so every team gets a go.
    Nothing on screen reveals it: the audience sees an ordinary Sian lah! */
 const sianN=()=>SEGS.includes('sian')?Math.max(0,Math.round(+cfg.sianSpin||0)):0, sianNext=()=>sianN()>0&&G.spins+1>=sianN();
+/* a free letter (Boleh Pun Chan, Tan Tio Liao, Got Good Lobang?) takes the place of the turn's vowel: spin or solve next */
+const useVowel=()=>{G.vUsed=Math.max(G.vUsed,vLim())};
 const consLeft=()=>hidden().some(c=>!VOW.includes(c));
 /* double: award for a team with nothing to double, from the segment's points box in Setup */
 const zeroAward=()=>G.wedge&&G.wedge.zero!=null?G.wedge.zero:100;
@@ -493,7 +495,7 @@ function land(i){
     case'randomLetter':{
       const h=hidden(),L=h[Math.floor(Math.random()*h.length)];
       if(!L){stay(s.label,'No hidden letters left. Spin again!');break}
-      G.used.push(L);chime();stay(s.label,`${T} gets a free letter!`,'',()=>{setView('board');renderBoard(L);callout(`Free letter: ${L}`);ui()});break;}
+      G.used.push(L);useVowel();chime();stay(s.label,`${T} gets a free letter!`,'',()=>{setView('board');renderBoard(L);callout(`Free letter: ${L}`);ui()});break;}
     case'loseTurn':
       buzz();stay(s.label,`Miss a turn. Over to ${name(nextIdx())}.`,'red',()=>nextTeam());break;
     case'bankrupt':{
@@ -522,11 +524,11 @@ function callLetter(L){
   if(G.free==='vowel'&&!isV){toast('Free vowel: call A, E, I, O or U');return}
   if(!isV&&!G.wedge&&G.free!=='any'){toast('Spin the wheel before calling a consonant');return}
   if(isV&&G.wedge){toast(`Call a consonant for the ${G.wedge.label} spin first`);return}
-  if(isV&&!G.free&&!vowLeft()){toast(`${name(G.cur)} has had ${vLim()>1?vLim()+' vowels':'its vowel'} this turn. Spin or solve.`);return}
-  const cost=isV&&!G.free?(+cfg.vowelCost||0):0,counts=isV&&!G.free;
+  if(isV&&!G.free&&!vowLeft()){toast(`${name(G.cur)}: no vowel now. Spin or solve.`);return}
+  const cost=isV&&!G.free?(+cfg.vowelCost||0):0,counts=isV&&!G.free,freeAny=G.free==='any';
   if(cost>0&&G.scores[G.cur]<cost){toast(`${name(G.cur)} needs ${cost} points to buy a vowel`);return}
   clearTimers();hideFlash();snap();setView('board');
-  G.used.push(L);if(counts)G.vUsed++;if(cost){G.scores[G.cur]-=cost;G.round[G.cur]-=cost}
+  G.used.push(L);if(counts)G.vUsed++;if(freeAny)useVowel();if(cost){G.scores[G.cur]-=cost;G.round[G.cur]-=cost}
   const n=[...answer()].filter(c=>c===L).length,val=!isV&&G.wedge?G.wedge.value:0,dbl=!isV&&!!G.wedge&&!!G.wedge.dbl,zero=dbl?zeroAward():0;
   clearPending();renderBoard(L);
   if(n>0&&dbl){
@@ -542,7 +544,7 @@ function callLetter(L){
 }
 function pickTile(L){
   if(!G.pick||G.used.includes(L))return;
-  clearTimers();snap();G.pick=false;G.used.push(L);renderBoard(L);callout(`Revealed: ${L}`);save();ui();
+  clearTimers();snap();G.pick=false;G.used.push(L);useVowel();renderBoard(L);callout(`Revealed: ${L}`);save();ui();
 }
 
 function revealAllUsed(){G.used=[...new Set([...G.used,...answer().replace(/[^A-Z]/g,'')])]}
@@ -657,8 +659,8 @@ function showStand(final){
 
 /* rules: text is built from Setup so it always matches the game */
 const RULE={
-  prize:s=>s.text||'You win a prize!',double:()=>'Call a right consonant to double your points',freeLetter:()=>'Call any letter for free',
-  pickTile:()=>'Choose an empty tile to reveal',randomLetter:()=>'We reveal a letter for you',loseTurn:()=>'Miss a turn',
+  prize:s=>s.text||'You win a prize!',double:()=>'Call a right consonant to double your points',freeLetter:()=>'Call any letter for free, then spin or solve',
+  pickTile:()=>'Choose an empty tile to reveal, then spin or solve',randomLetter:()=>'We reveal a letter for you, then spin or solve',loseTurn:()=>'Miss a turn',
   points:s=>`${fmt(s.value)} points for each letter`,bonus:s=>`${fmt(s.value)} bonus points`,mystery:s=>`Surprise bonus, up to ${fmt(s.value)} points`,
   freeVowel:()=>'Call a vowel for free',bankrupt:()=>'Lose your points from this puzzle',bankruptAll:()=>'Lose all your points',host:()=>'The host decides'};
 const rt=(l,c,s)=>`<span class="rt ${c||''}" style="--s:calc(var(--u)*${s})">${l}</span>`;
