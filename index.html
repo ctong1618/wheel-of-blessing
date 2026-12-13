@@ -304,7 +304,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KEY='wob-v1', MAXROW=14, CFGVER=8;
+const KEY='wob-v1', MAXROW=14, CFGVER=9;
 
 /* wheel: the 18 segments from the photo, once each */
 const SPECIAL={yasoh:'Ya Soh Jin Jia Hoh',tantio:'Tan Tio Liao',heng:'Heng ah!',lobang:'Got Good Lobang?',boleh:'Boleh Pun Chan',sian:'Sian lah!',makan:'Makan Time!'};
@@ -317,6 +317,7 @@ const EFFECTS={
   freeLetter:'Free letter: call any letter',
   pickTile:'Choose an empty tile to reveal',
   randomLetter:'Award a free letter (picked at random)',
+  clue:'Host gives a clue, then spin or solve',
   loseTurn:'Miss a turn, pass to next team',
   points:'Points per letter',
   bonus:'Instant bonus points, spin again',
@@ -339,7 +340,7 @@ const DEF={
     heng:{type:'double',value:100,text:''},
     tantio:{type:'freeLetter',value:0,text:''},
     lobang:{type:'pickTile',value:0,text:''},
-    boleh:{type:'randomLetter',value:0,text:''},
+    boleh:{type:'clue',value:0,text:''},
     sian:{type:'loseTurn',value:0,text:''}}
 };
 const GREEK=['Alpha (Α)','Beta (Β)','Gamma (Γ)','Delta (Δ)','Epsilon (Ε)','Zeta (Ζ)','Theta (Θ)','Kappa (Κ)','Lambda (Λ)','Pi (Π)','Sigma (Σ)','Tau (Τ)','Phi (Φ)','Omega (Ω)'];
@@ -354,6 +355,7 @@ try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.cfg&&d.G){
   const old=d.cfg.teams; /* the Alpha to Omega names (with or without symbols) go back to Team 1 to Team 14 */
   if(!(d.cfg.ver>=6)&&old&&old.length===14&&old.every((t,i)=>t===GREEK[i]||t===GREEK[i].split(' ')[0]))delete d.cfg.teams;
   for(const k in sp)if(sp[k].type==='freeVowel')sp[k]={...sp[k],type:'freeLetter'}; /* v8: all letters are the same, no vowel rules */
+  if(!(d.cfg.ver>=9)&&sp.boleh&&sp.boleh.type==='randomLetter')sp.boleh={...sp.boleh,type:'clue'}; /* v9: Boleh Pun Chan = host's clue */
   delete d.cfg.vowelCost;delete d.cfg.vowelLimit;
   cfg={...cfg,...d.cfg,specials:sp,ver:CFGVER};G=d.G}}catch(e){}
 if(!G)G=fresh();
@@ -489,6 +491,8 @@ function land(i){
       const h=hidden(),L=h[Math.floor(Math.random()*h.length)];
       if(!L){stay(s.label,'No hidden letters left. Spin again!');break}
       G.used.push(L);chime();stay(s.label,`${T} gets a free letter!`,'',()=>{setView('board');renderBoard(L);callout(`Free letter: ${L}`);ui()});break;}
+    case'clue':
+      chime();stay(s.label,`Here's a clue! Listen to the host, ${T}. Then spin or solve.`);break;
     case'loseTurn':
       buzz();stay(s.label,`Miss a turn. Over to ${name(nextIdx())}.`,'red',()=>nextTeam());break;
     case'bankrupt':{
@@ -645,7 +649,7 @@ function showStand(final){
 /* rules: text is built from Setup so it always matches the game */
 const RULE={
   prize:s=>s.text||'You win a prize!',double:()=>'Call a right letter to double your points',freeLetter:()=>'Call any letter for free, then spin or solve',
-  pickTile:()=>'Choose an empty tile to reveal, then spin or solve',randomLetter:()=>'We reveal a letter for you, then spin or solve',loseTurn:()=>'Miss a turn',
+  pickTile:()=>'Choose an empty tile to reveal, then spin or solve',randomLetter:()=>'We reveal a letter for you, then spin or solve',clue:()=>'The host gives you a clue, then spin or solve',loseTurn:()=>'Miss a turn',
   points:s=>`${fmt(s.value)} points for each letter`,bonus:s=>`${fmt(s.value)} bonus points`,mystery:s=>`Surprise bonus, up to ${fmt(s.value)} points`,
   bankrupt:()=>'Lose your points from this puzzle',bankruptAll:()=>'Lose all your points',host:()=>'The host decides'};
 const rt=(l,c,s)=>`<span class="rt ${c||''}" style="--s:calc(var(--u)*${s})">${l}</span>`;
