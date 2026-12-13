@@ -387,7 +387,7 @@ const zeroAward=()=>G.wedge&&G.wedge.zero!=null?G.wedge.zero:100;
 const dblText=()=>G.scores[G.cur]>0||!zeroAward()?'DOUBLE your points!':`${fmt(zeroAward())} points!`;
 const clearPending=()=>{G.wedge=null;G.free=null;G.pick=false};
 function segInfo(i){const s=SEGS[i];if(typeof s==='number')return{label:s+' points',type:'points',value:s,key:null};const sp=cfg.specials[s]||{type:'host'};return{label:SPECIAL[s],key:s,type:sp.type,value:+sp.value||0,text:sp.text||''}}
-/* a prize space with a set number of prizes is out of play once they are all given */
+/* hidden: a prize space with a set number of prizes is out of play once they are all given (the wheel looks the same) */
 const left=k=>{const sp=cfg.specials[k];return sp&&sp.type==='prize'&&+sp.value>0?Math.max(0,+sp.value-(G.given[k]||0)):Infinity};
 const gone=i=>typeof SEGS[i]==='string'&&left(SEGS[i])<=0;
 const segAt=r=>Math.floor((((-r)%TAU+TAU)%TAU)/ARC)%N;
@@ -432,14 +432,13 @@ function drawWheel(){
     if(inf.type==='bankrupt'||inf.type==='bankruptAll'){bg='#0b0f14';fg='#f4c76b'}
     else if(inf.type==='loseTurn'){bg='#fff8e8';fg='#b52f3c'}
     else{const c=(k===M-1&&k%4===0)?2:k%4;bg=PAL[c];fg=c===1?'#182431':'#fff8e8';k++}
-    if(gone(i)){bg='#2e3a44';fg='#7f8d96'}
     const a0=-Math.PI/2+i*ARC;
     c.beginPath();c.moveTo(0,0);c.arc(0,0,rr,a0,a0+ARC);c.closePath();c.fillStyle=bg;c.fill();
     c.strokeStyle='rgba(8,24,39,.6)';c.lineWidth=1.2;c.stroke();
     c.save();c.rotate(a0+ARC/2);c.fillStyle=fg;c.textAlign='right';c.textBaseline='middle';
     const txt=inf.key?inf.label:String(inf.value);let fs=inf.key?rr*.068:rr*.12;
     c.font=`800 ${fs}px Arial`;while(c.measureText(txt).width>rr*.66&&fs>6){fs-=.5;c.font=`800 ${fs}px Arial`}
-    c.fillText(txt,rr-rr*.04,0);if(gone(i)){const w=c.measureText(txt).width;c.fillRect(rr-rr*.04-w,-Math.max(1.5,fs*.07),w,Math.max(3,fs*.14))}c.restore();
+    c.fillText(txt,rr-rr*.04,0);c.restore();
   });
   for(let i=0;i<N;i++){const a=-Math.PI/2+i*ARC;c.beginPath();c.arc(Math.cos(a)*(rr-3),Math.sin(a)*(rr-3),Math.max(1.8,rr*.012),0,TAU);c.fillStyle='#fff8e8';c.fill()}
   drawRot();
@@ -483,8 +482,8 @@ function land(i){
       stay(s.label,'Right consonant = '+dblText(),'',board);break;
     case'prize':{
       const txt=s.text||'You win a prize!';fanfare();confetti();G.last=`${s.label} ${txt}`;
-      G.given[s.key]=(G.given[s.key]||0)+1;const n=left(s.key);if(n<=0)drawWheel();
-      stay(s.label,`${txt} Well done ${T}. Spin again!${n===Infinity?'':n?` (${n} left)`:' (That was the last one!)'}`);break;}
+      G.given[s.key]=(G.given[s.key]||0)+1;
+      stay(s.label,`${txt} Well done ${T}. Spin again!`);break;}
     case'freeVowel':
       G.free='vowel';chime();stay(s.label,`${T}, call a FREE vowel!`,'',board);break;
     case'freeLetter':
@@ -658,7 +657,7 @@ function showStand(final){
 
 /* rules: text is built from Setup so it always matches the game */
 const RULE={
-  prize:s=>(s.text||'You win a prize!')+(+s.value>0?` (only ${+s.value})`:''),double:()=>'Call a right consonant to double your points',freeLetter:()=>'Call any letter for free',
+  prize:s=>s.text||'You win a prize!',double:()=>'Call a right consonant to double your points',freeLetter:()=>'Call any letter for free',
   pickTile:()=>'Choose an empty tile to reveal',randomLetter:()=>'We reveal a letter for you',loseTurn:()=>'Miss a turn',
   points:s=>`${fmt(s.value)} points for each letter`,bonus:s=>`${fmt(s.value)} bonus points`,mystery:s=>`Surprise bonus, up to ${fmt(s.value)} points`,
   freeVowel:()=>'Call a vowel for free',bankrupt:()=>'Lose your points from this puzzle',bankruptAll:()=>'Lose all your points',host:()=>'The host decides'};
