@@ -49,6 +49,7 @@ button.control:disabled{opacity:.4;cursor:default}
 .tscore{font-size:clamp(18px,3.4vh,30px);font-weight:800;color:var(--gold)}
 .tscore small{display:block;font-size:14px;color:#c4d0d3;font-weight:400}
 .result{border:2px solid #d8b45f88;border-radius:12px;padding:10px 14px;background:#0c2535aa;font-size:clamp(15px,2.3vh,21px);font-weight:700}
+.spins{font-size:clamp(15px,2.3vh,21px);font-weight:700;color:#c4d0d3}.spins.warn{color:#ff8a94}
 .stack{display:flex;flex-direction:column;gap:8px}
 
 /* board view */
@@ -113,7 +114,7 @@ footer{text-align:center;color:#e4bd65;font-size:13px;padding:0 10px 8px}
 input,textarea,select{background:var(--navy);border:1px solid #d8b45f77;color:var(--cream);border-radius:8px;padding:9px;font-size:16px;font-family:inherit}
 textarea{resize:vertical;line-height:1.45}
 .g2{display:grid;grid-template-columns:1fr 1.6fr;gap:16px}
-.g3{display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;gap:16px;margin-top:12px;align-items:end}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-top:12px;align-items:end}
 .card label.chk{flex-direction:row;align-items:center;gap:10px;min-height:44px}
 .chk input{width:22px;height:22px}
 .sp{display:grid;grid-template-columns:1.1fr 1.7fr 90px 1.7fr;gap:8px;align-items:center;margin-bottom:6px}
@@ -203,6 +204,7 @@ textarea{resize:vertical;line-height:1.45}
     <div class="side" id="side">
       <div><div class="lab">Now spinning</div><div class="tbig" id="sName">Team 1</div></div>
       <div class="tscore" id="sScore">0</div>
+      <div class="spins" id="sSpins"></div>
       <div class="result" id="sResult">Press SPIN (or the space bar) to start.</div>
       <div class="stack">
         <button class="control primary" data-act="spin" id="spinBtn">Spin the wheel</button>
@@ -263,6 +265,7 @@ textarea{resize:vertical;line-height:1.45}
   <div class="g3">
     <label>Vowel cost (0 = free)<input id="sVowel" type="number" min="0" step="10"></label>
     <label>Vowels per turn (0 = no limit)<input id="sVLim" type="number" min="0" step="1"></label>
+    <label>This spin of a turn lands on Sian lah! (0 = off)<input id="sSian" type="number" min="0" step="1"></label>
     <label>Bonus for solving<input id="sBonus" type="number" min="0" step="10"></label>
     <label class="chk"><input id="sAuto" type="checkbox"> Jump to the board after a spin that needs it</label>
   </div>
@@ -335,7 +338,7 @@ const DEF={
     {c:'Christmas Blessing',a:'GOOD NEWS'},{c:'Christmas Food',a:'LOG CAKE'},{c:'Christmas Story',a:'BABY JESUS'},{c:'Hope of All Nations',a:'JESUS CHRIST'},
     {c:'Christmas Carol',a:'SILENT NIGHT'},{c:'Christmas Carol',a:'JOY TO THE WORLD'},{c:'Name of Jesus',a:'PRINCE OF PEACE'},
     {c:'Christmas Story',a:'WISE MEN FROM THE EAST'},{c:'Bible Verse',a:'GLORY TO GOD IN THE HIGHEST'},{c:'Christmas Story',a:'NO ROOM AT THE INN'}],
-  vowelCost:0, vowelLimit:1, solveBonus:300, autoBoard:true,
+  vowelCost:0, vowelLimit:1, sianSpin:4, solveBonus:300, autoBoard:true,
   specials:{
     makan:{type:'prize',value:4,text:'Instant Christmas snacks!'},
     yasoh:{type:'prize',value:2,text:'Free prize: a shaker bottle!'},
@@ -347,7 +350,7 @@ const DEF={
 };
 const GREEK=['Alpha (Α)','Beta (Β)','Gamma (Γ)','Delta (Δ)','Epsilon (Ε)','Zeta (Ζ)','Theta (Θ)','Kappa (Κ)','Lambda (Λ)','Pi (Π)','Sigma (Σ)','Tau (Τ)','Phi (Φ)','Omega (Ω)'];
 const clone=o=>JSON.parse(JSON.stringify(o));
-const fresh=()=>({scores:cfg.teams.map(()=>0),round:cfg.teams.map(()=>0),cur:0,pi:0,used:[],solved:false,solvedBy:null,wedge:null,free:null,pick:false,rot:0,last:'',view:'wheel',vUsed:0,drawn:false,given:{}});
+const fresh=()=>({scores:cfg.teams.map(()=>0),round:cfg.teams.map(()=>0),cur:0,pi:0,used:[],solved:false,solvedBy:null,wedge:null,free:null,pick:false,rot:0,last:'',view:'wheel',vUsed:0,spins:0,drawn:false,given:{}});
 
 let cfg=clone(DEF), G=null;
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.cfg&&d.G){
@@ -359,7 +362,7 @@ try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.cfg&&d.G){
   if(!(d.cfg.ver>=6))d.cfg.vowelCost=0; /* v6: vowels are free, one per turn */
   cfg={...cfg,...d.cfg,specials:sp,ver:CFGVER};G=d.G}}catch(e){}
 if(!G)G=fresh();
-function fix(){const n=cfg.teams.length;for(const k of['scores','round']){G[k]=(G[k]||[]).slice(0,n);while(G[k].length<n)G[k].push(0)}if(G.cur>=n)G.cur=0;if(G.pi>=cfg.puzzles.length)G.pi=0;G.used=G.used||[];if(G.free===true)G.free='vowel';if(!G.free)G.free=null;G.pick=!!G.pick;G.vUsed=+G.vUsed||0;G.given=G.given||{}}
+function fix(){const n=cfg.teams.length;for(const k of['scores','round']){G[k]=(G[k]||[]).slice(0,n);while(G[k].length<n)G[k].push(0)}if(G.cur>=n)G.cur=0;if(G.pi>=cfg.puzzles.length)G.pi=0;G.used=G.used||[];if(G.free===true)G.free='vowel';if(!G.free)G.free=null;G.pick=!!G.pick;G.vUsed=+G.vUsed||0;G.spins=+G.spins||0;G.given=G.given||{}}
 fix();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cfg,G}))}catch(e){}};
 
@@ -377,6 +380,9 @@ const nextIdx=()=>(G.cur+1)%nT();
 const add=(t,v)=>{G.scores[t]+=v;G.round[t]+=v};
 const hidden=()=>[...new Set(answer().replace(/[^A-Z]/g,''))].filter(c=>!G.used.includes(c));
 const vLim=()=>Math.max(0,Math.round(+cfg.vowelLimit||0)), vowLeft=()=>!vLim()||G.vUsed<vLim();
+/* spin limit: the team's Nth spin in one turn always lands on Sian lah! so every team gets a go */
+const sianN=()=>SEGS.includes('sian')?Math.max(0,Math.round(+cfg.sianSpin||0)):0, sianNext=()=>sianN()>0&&G.spins+1>=sianN();
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const consLeft=()=>hidden().some(c=>!VOW.includes(c));
 /* double: award for a team with nothing to double, from the segment's points box in Setup */
 const zeroAward=()=>G.wedge&&G.wedge.zero!=null?G.wedge.zero:100;
@@ -449,8 +455,10 @@ function spin(){
   if(G.solved){toast('Puzzle solved. Press "Next puzzle".');return}
   if(!consLeft()){toast('No consonants left: call a vowel or solve');return}
   clearTimers();hideFlash();callout('');snap();setView('wheel');
-  clearPending();spinning=true;ui();A();
-  const start=G.rot,ok=SEGS.map((_,i)=>i).filter(i=>!gone(i)),j=ok[Math.floor(Math.random()*ok.length)];
+  clearPending();spinning=true;A();
+  G.spins++;G.forced=sianNext()&&G.spins>=sianN();
+  ui();
+  const start=G.rot,ok=SEGS.map((_,i)=>i).filter(i=>!gone(i)),j=G.forced?SEGS.indexOf('sian'):ok[Math.floor(Math.random()*ok.length)];
   const m=(j+.2+.6*Math.random())*ARC,target=-m+TAU*(Math.ceil((start+5*TAU+m)/TAU)+Math.floor(Math.random()*2));
   const dur=reduce?1500:5400+Math.random()*1400,t0=performance.now();let last=segAt(start);
   const ptr=$('#pointer');
@@ -490,7 +498,7 @@ function land(i){
       if(!L){stay(s.label,'No hidden letters left. Spin again!');break}
       G.used.push(L);chime();stay(s.label,`${T} gets a free letter!`,'',()=>{setView('board');renderBoard(L);callout(`Free letter: ${L}`);ui()});break;}
     case'loseTurn':
-      buzz();stay(s.label,`Miss a turn. Over to ${name(nextIdx())}.`,'red',()=>nextTeam());break;
+      buzz();stay(s.label,G.forced?`${ord(G.spins)} spin: time to let others play. Over to ${name(nextIdx())}.`:`Miss a turn. Over to ${name(nextIdx())}.`,'red',()=>nextTeam());break;
     case'bankrupt':{
       const lost=Math.max(0,G.round[G.cur]);G.scores[G.cur]-=lost;G.round[G.cur]-=lost;womp();
       stay(s.label,`Bankrupt! ${T} loses ${fmt(lost)} points from this puzzle.`,'red',()=>nextTeam());break;}
@@ -503,7 +511,7 @@ function land(i){
 }
 
 function nextTeam(step=1){
-  clearTimers();G.cur=(G.cur+(typeof step==='number'?step:1)+nT())%nT();clearPending();G.last='';G.vUsed=0;
+  clearTimers();G.cur=(G.cur+(typeof step==='number'?step:1)+nT())%nT();clearPending();G.last='';G.vUsed=0;G.spins=0;
   save();setView('wheel');callout('');ui();flash('Over to',name(G.cur),'',1500);
 }
 
@@ -553,7 +561,7 @@ function nextPuz(){
   const go=()=>{
     if(G.pi+1>=cfg.puzzles.length){showStand(true);return}
     snap();clearTimers();G.pi++;G.used=[];G.solved=false;G.solvedBy=null;clearPending();G.last='';
-    G.round=G.round.map(()=>0);G.cur=nextIdx();G.vUsed=0;save();renderBoard();callout('');setView('wheel');ui();
+    G.round=G.round.map(()=>0);G.cur=nextIdx();G.vUsed=0;G.spins=0;save();renderBoard();callout('');setView('wheel');ui();
     flash(`Puzzle ${G.pi+1}`,`${name(G.cur)} spins first`,'',2200);
   };
   if(!G.solved)ask('This puzzle is not solved yet. Skip to the next one?',go);
@@ -602,6 +610,8 @@ function ui(){
   $('#sName').textContent=T;
   $('#sScore').innerHTML=`${fmt(G.scores[G.cur])} points<small>${G.round[G.cur]?`${G.round[G.cur]>0?'+':''}${fmt(G.round[G.cur])} this puzzle`:'&nbsp;'}</small>`;
   $('#sResult').textContent=spinning?'Spinning…':G.solved?'Puzzle solved. Go to the board for the next puzzle.':G.wedge?(G.wedge.dbl?'Right consonant = '+dblText():`Landed on ${G.wedge.label}: call a consonant.`):G.free==='any'?'Free letter: call any letter.':G.free?'Free vowel: call a vowel.':G.pick?'Choose an empty tile on the board.':G.last?`Last spin: ${G.last}`:`${T}, spin the wheel${vt?', '+vt:''} or solve.`;
+  const sn=sianN(),sp=$('#sSpins');sp.classList.toggle('warn',sianNext()&&!spinning);
+  sp.textContent=!sn||G.solved?'':spinning?`Spin ${G.spins} this turn`:sianNext()?`Next spin = ${SPECIAL.sian}`:`Spins this turn: ${G.spins} of ${sn-1}`;
   let st;
   if(G.solved)st=(G.solvedBy!=null?`Solved by ${name(G.solvedBy)}!`:'Answer revealed.')+' Press "Next puzzle" when ready.';
   else if(G.pick)st=`${T}: choose an empty tile to reveal it.`;
@@ -611,6 +621,7 @@ function ui(){
   else if(G.free)st=`${T}: call a free vowel.`;
   else if(!consLeft())st=`${T}: no consonants left. ${vt?vt[0].toUpperCase()+vt.slice(1)+' or solve.':'Solve, or pass to the next team.'}`;
   else st=`${T}: ${vt?`spin, ${vt}, or solve.`:'spin or solve.'}`;
+  if(sn&&sianNext()&&!G.solved&&!G.wedge&&!G.free&&!G.pick)st+=` (Next spin = ${SPECIAL.sian})`;
   $('#status').textContent=st;
   $('#board').classList.toggle('pick',!!G.pick&&!G.solved);
   document.querySelectorAll('.key').forEach(b=>{const L=b.dataset.k,v=VOW.includes(L);b.disabled=G.used.includes(L)||G.solved;
@@ -658,7 +669,7 @@ const RULE={
   freeVowel:()=>'Call a vowel for free',bankrupt:()=>'Lose your points from this puzzle',bankruptAll:()=>'Lose all your points',host:()=>'The host decides'};
 const rt=(l,c,s)=>`<span class="rt ${c||''}" style="--s:calc(var(--u)*${s})">${l}</span>`;
 function rulePages(){
-  const cost=+cfg.vowelCost||0,bonus=+cfg.solveBonus||0,lim=vLim();
+  const cost=+cfg.vowelCost||0,bonus=+cfg.solveBonus||0,lim=vLim(),sn=sianN();
   const sp=ks=>`<div class="rs">${ks.map(k=>`<div class="rp"><b>${esc(SPECIAL[k])}</b><p>${esc((RULE[cfg.specials[k].type]||RULE.host)(cfg.specials[k]))}</p></div>`).join('')}</div>`;
   const lose=Object.keys(SPECIAL).filter(k=>['loseTurn','bankrupt','bankruptAll'].includes(cfg.specials[k].type)).map(k=>esc(SPECIAL[k]));
   return[
@@ -677,7 +688,7 @@ function rulePages(){
       <div class="req"><span>200<small>on the wheel</small></span>×<span>2<small>S on the board</small></span>=<span class="tot">400<small>points</small></span></div>`],
     ['Keep your turn, or pass it on',`<div class="r2">
       <div class="rp go"><b>Right letter</b><p>Keep your turn. You can:</p><ul><li>Spin again</li><li>${cost?'Buy a vowel':'Call a vowel'}${lim===1?' (once per turn)':lim?` (${lim} per turn)`:''}</li><li>Solve the puzzle</li></ul></div>
-      <div class="rp stop"><b>Next team plays</b><p>Your turn ends with:</p><ul><li>A wrong letter</li><li>A wrong answer</li>${lose.map(l=>`<li>${l}</li>`).join('')}</ul></div></div>`],
+      <div class="rp stop"><b>Next team plays</b><p>Your turn ends with:</p><ul><li>A wrong letter</li><li>A wrong answer</li>${lose.map(l=>`<li>${l}</li>`).join('')}${sn?`<li>A ${ord(sn)} spin in one turn</li>`:''}</ul></div></div>`],
     ['Special spaces on the wheel',sp(['makan','yasoh','heng','tantio'])],
     ['More special spaces',sp(['lobang','boleh','sian'])],
     ['The most points wins!',`<div class="rpod"><i style="height:calc(var(--u)*11);background:#2a6f97">2</i><i style="height:calc(var(--u)*16);background:var(--gold);color:#182431">1</i><i style="height:calc(var(--u)*8);background:var(--red)">3</i></div>
@@ -751,19 +762,19 @@ function drawSpin(){
   })(t0);
 }
 function drawPicked(i){
-  dPick=i;snap();G.cur=i;G.drawn=true;G.vUsed=0;clearPending();G.last='';save();ui();fanfare();confetti();
+  dPick=i;snap();G.cur=i;G.drawn=true;G.vUsed=0;G.spins=0;clearPending();G.last='';save();ui();fanfare();confetti();
   const n=nT(),seq=Array.from({length:n},(_,k)=>(i+k)%n);
   $('#dRes').innerHTML=`<div class="dWin">${esc(name(i))} starts!</div><p>Order of play:</p><p>${seq.map(j=>esc(tLab(j))).join(' → ')}</p>`;
   const g=$('#dGo');g.textContent='Start the game';g.dataset.act='dStart';g.disabled=false;
 }
 function drawStart(){closeDraw();setView('wheel');ui();flash("Let's play!",`${name(G.cur)} spins first`,'',2400)}
-function drawSkip(){snap();G.cur=0;G.drawn=true;G.vUsed=0;save();closeDraw();setView('wheel');ui()}
+function drawSkip(){snap();G.cur=0;G.drawn=true;G.vUsed=0;G.spins=0;save();closeDraw();setView('wheel');ui()}
 
 /* setup */
 function openSetup(){
   $('#sTeams').value=cfg.teams.join('\n');
   $('#sPuz').value=cfg.puzzles.map(p=>`${p.c} | ${p.a}`).join('\n');
-  $('#sVowel').value=cfg.vowelCost;$('#sVLim').value=vLim();$('#sBonus').value=cfg.solveBonus;$('#sAuto').checked=!!cfg.autoBoard;
+  $('#sVowel').value=cfg.vowelCost;$('#sVLim').value=vLim();$('#sSian').value=Math.max(0,Math.round(+cfg.sianSpin||0));$('#sBonus').value=cfg.solveBonus;$('#sAuto').checked=!!cfg.autoBoard;
   $('#sSpecial').innerHTML=Object.keys(SPECIAL).map(k=>{const sp=cfg.specials[k];return`<div class="sp"><b>${esc(SPECIAL[k])}</b><select data-sp="${k}" aria-label="${esc(SPECIAL[k])} effect">${Object.entries(EFFECTS).map(([v,l])=>`<option value="${v}"${sp.type===v?' selected':''}>${esc(l)}</option>`).join('')}</select><input type="number" min="0" step="10" data-spv="${k}" value="${+sp.value||0}" aria-label="${esc(SPECIAL[k])} points"><input type="text" data-spt="${k}" value="${esc(sp.text||'')}" placeholder="Prize text" aria-label="${esc(SPECIAL[k])} announcement"></div>`}).join('');
   open('#setupDlg');
 }
@@ -774,7 +785,7 @@ function saveSetup(){
   if(!puzzles.length){toast('Enter at least 1 puzzle');return}
   snap();
   const puzChanged=JSON.stringify(puz())!==JSON.stringify(puzzles[G.pi]);
-  cfg.teams=teams;cfg.puzzles=puzzles;cfg.vowelCost=Math.max(0,+$('#sVowel').value||0);cfg.vowelLimit=Math.max(0,Math.round(+$('#sVLim').value||0));cfg.solveBonus=Math.max(0,+$('#sBonus').value||0);cfg.autoBoard=$('#sAuto').checked;
+  cfg.teams=teams;cfg.puzzles=puzzles;cfg.vowelCost=Math.max(0,+$('#sVowel').value||0);cfg.vowelLimit=Math.max(0,Math.round(+$('#sVLim').value||0));cfg.sianSpin=Math.max(0,Math.round(+$('#sSian').value||0));cfg.solveBonus=Math.max(0,+$('#sBonus').value||0);cfg.autoBoard=$('#sAuto').checked;
   document.querySelectorAll('[data-sp]').forEach(s=>{const k=s.dataset.sp;cfg.specials[k]={type:s.value,value:Math.max(0,+document.querySelector(`[data-spv="${k}"]`).value||0),text:document.querySelector(`[data-spt="${k}"]`).value.trim()}});
   fix();if(puzChanged&&!G.solved)G.used=[];
   save();closeAll();ui();layout();drawWheel();renderBoard();toast('Setup saved');
@@ -813,7 +824,7 @@ document.addEventListener('click',e=>{
     case'saveSetup':saveSetup();break;
     case'restart':ask('Restart the game? All scores go back to 0 and play returns to puzzle 1.',()=>{snap();clearTimers();G=fresh();save();closeAll();setView('wheel');drawRot();renderBoard();callout('');ui();showDraw()});break;
     case'tdSave':snap();G.scores[tdIdx]=Math.round(+$('#tdScore').value||0);save();closeAll();ui();break;
-    case'tdTurn':if(!spinning){snap();closeAll();G.cur=tdIdx;G.vUsed=0;clearPending();save();setView('wheel');ui();flash('Over to',name(G.cur),'',1500)}break;
+    case'tdTurn':if(!spinning){snap();closeAll();G.cur=tdIdx;G.vUsed=0;G.spins=0;clearPending();save();setView('wheel');ui();flash('Over to',name(G.cur),'',1500)}break;
     case'close':closeAll();break;
   }
 });
