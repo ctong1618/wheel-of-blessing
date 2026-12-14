@@ -451,9 +451,10 @@ function spin(){
   if(!lettersLeft()){toast('All letters are showing: solve the puzzle');return}
   clearTimers();hideFlash();callout('');snap();setView('wheel');
   clearPending();spinning=true;A();
-  G.spins++;G.forced=sianNext()&&G.spins>=sianN();
+  /* the spin after Heng ah! always lands on points, even when it would be the hidden Sian lah! spin */
+  G.spins++;G.forced=!G.boost&&sianNext()&&G.spins>=sianN();
   ui();
-  const start=G.rot,ok=SEGS.map((_,i)=>i).filter(i=>!gone(i)),j=G.forced?SEGS.indexOf('sian'):ok[Math.floor(Math.random()*ok.length)];
+  const start=G.rot,ok=SEGS.map((_,i)=>i).filter(i=>!gone(i)&&(!G.boost||typeof SEGS[i]==='number')),j=G.forced?SEGS.indexOf('sian'):ok[Math.floor(Math.random()*ok.length)];
   const m=(j+.2+.6*Math.random())*ARC,target=-m+TAU*(Math.ceil((start+5*TAU+m)/TAU)+Math.floor(Math.random()*2));
   const dur=reduce?1500:5400+Math.random()*1400,t0=performance.now();let last=segAt(start);
   const ptr=$('#pointer');
