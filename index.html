@@ -380,6 +380,8 @@ const hidden=()=>[...new Set(answer().replace(/[^A-Z]/g,''))].filter(c=>!G.used.
    Nothing on screen reveals it: the audience sees an ordinary Sian lah! */
 const sianN=()=>SEGS.includes('sian')?Math.max(0,Math.round(+cfg.sianSpin||0)):0, sianNext=()=>sianN()>0&&G.spins+1>=sianN();
 /* every letter is treated the same: spin, then call any letter */
+/* after a spin that asks for a letter (or a tile), the team must call it or solve: no spinning again */
+const pending=()=>!!(G.wedge||G.free||G.pick);
 const lettersLeft=()=>hidden().length>0;
 /* Heng ah! (double): the team spins again and the points of its next points spin count double.
    G.boost holds until a points spin uses it or the turn ends. */
@@ -447,6 +449,7 @@ new ResizeObserver(drawWheel).observe(wrap);
 function spin(){
   if(spinning)return;
   if(flashCb){dismissFlash();return}
+  if(pending()){toast(G.pick?'Choose a tile first, or solve':'Call a letter or solve first');return}
   if(G.solved){toast('Puzzle solved. Press "Next puzzle".');return}
   if(!lettersLeft()){toast('All letters are showing: solve the puzzle');return}
   clearTimers();hideFlash();callout('');snap();setView('wheel');
@@ -595,11 +598,11 @@ function ui(){
   $('#nowName').textContent='Now playing: '+T;
   $('#sName').textContent=T;
   $('#sScore').innerHTML=`${fmt(G.scores[G.cur])} points<small>${G.round[G.cur]?`${G.round[G.cur]>0?'+':''}${fmt(G.round[G.cur])} this puzzle`:'&nbsp;'}</small>`;
-  $('#sResult').textContent=spinning?'Spinning…':G.solved?'Puzzle solved. Go to the board for the next puzzle.':G.wedge?`Landed on ${G.wedge.label}${G.wedge.boost?' × 2':''}: call a letter.`:G.free==='any'?'Free letter: call any letter.':G.pick?'Choose an empty tile on the board.':G.boost?`${SPECIAL.heng} Spin again: next points are doubled.`:G.last?`Last spin: ${G.last}`:`${T}, spin the wheel or solve.`;
+  $('#sResult').textContent=spinning?'Spinning…':G.solved?'Puzzle solved. Go to the board for the next puzzle.':G.wedge?`Landed on ${G.wedge.label}${G.wedge.boost?' × 2':''}: call a letter or solve.`:G.free==='any'?'Free letter: call any letter.':G.pick?'Choose an empty tile on the board.':G.boost?`${SPECIAL.heng} Spin again: next points are doubled.`:G.last?`Last spin: ${G.last}`:`${T}, spin the wheel or solve.`;
   let st;
   if(G.solved)st=(G.solvedBy!=null?`Solved by ${name(G.solvedBy)}!`:'Answer revealed.')+' Press "Next puzzle" when ready.';
   else if(G.pick)st=`${T}: choose an empty tile to reveal it.`;
-  else if(G.wedge)st=`${T}: ${G.wedge.value} points per letter. Call a letter.`;
+  else if(G.wedge)st=`${T}: ${G.wedge.value} points per letter. Call a letter or solve.`;
   else if(G.free==='any')st=`${T}: call any letter for free.`;
   else if(G.boost)st=`${T}: spin again. Your next points are doubled!`;
   else if(!lettersLeft())st=`${T}: all letters are showing. Solve!`;
@@ -607,7 +610,7 @@ function ui(){
   $('#status').textContent=st;
   $('#board').classList.toggle('pick',!!G.pick&&!G.solved);
   document.querySelectorAll('.key').forEach(b=>{b.disabled=G.used.includes(b.dataset.k)||G.solved;b.classList.toggle('dim',G.pick||!(G.wedge||G.free==='any'))});
-  for(const id of['#hub','#spinBtn','#spin2'])$(id).disabled=spinning||G.solved;
+  for(const id of['#hub','#spinBtn','#spin2'])$(id).disabled=spinning||G.solved||pending();
   for(const id of['#okBtn','#badBtn','#revBtn'])$(id).disabled=G.solved;
   $('#nextBtn').classList.toggle('glow',G.solved);
   $('#teams').innerHTML=cfg.teams.map((t,i)=>`<button class="team${i===G.cur?' cur':''}${G.solved&&G.solvedBy===i?' won':''}" data-t="${i}"><span class="tn">${esc(t)}</span><span class="ts">${fmt(G.scores[i])}</span><span class="tr">${G.round[i]?`${G.round[i]>0?'+':''}${fmt(G.round[i])} this puzzle`:'&nbsp;'}</span></button>`).join('');
