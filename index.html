@@ -492,7 +492,7 @@ function land(i){
       if(!L){stay(s.label,'No hidden letters left. Spin again!');break}
       G.used.push(L);chime();stay(s.label,`${T} gets a free letter!`,'',()=>{setView('board');renderBoard(L);callout(`Free letter: ${L}`);ui()});break;}
     case'clue':
-      chime();stay(s.label,`Here's a clue! Listen to the host, ${T}. Then spin or solve.`);break;
+      chime();stay(s.label,`Here's a clue for ${T}! Then spin or solve.`,'',()=>{setView('board');callout('Clue time! Listen to the host.');ui()});break;
     case'loseTurn':
       buzz();stay(s.label,`Miss a turn. Over to ${name(nextIdx())}.`,'red',()=>nextTeam());break;
     case'bankrupt':{
