@@ -317,7 +317,7 @@ const EFFECTS={
   freeLetter:'Free letter: call any letter',
   pickTile:'Choose an empty tile to reveal',
   randomLetter:'Award a free letter (picked at random)',
-  clue:'Host gives a clue, then spin or solve',
+  clue:'Host gives a clue, then the team calls a letter',
   loseTurn:'Miss a turn, pass to next team',
   points:'Points per letter',
   bonus:'Instant bonus points, spin again',
@@ -492,7 +492,7 @@ function land(i){
       if(!L){stay(s.label,'No hidden letters left. Spin again!');break}
       G.used.push(L);chime();stay(s.label,`${T} gets a free letter!`,'',()=>{setView('board');renderBoard(L);callout(`Free letter: ${L}`);ui()});break;}
     case'clue':
-      chime();stay(s.label,`Here's a clue for ${T}! Then spin or solve.`,'',()=>{setView('board');callout('Clue time! Listen to the host.');ui()});break;
+      G.free='any';chime();stay(s.label,`Here's a clue for ${T}! Then call a letter.`,'',()=>{setView('board');callout('Clue time! Listen to the host, then call a letter.');ui()});break;
     case'loseTurn':
       buzz();stay(s.label,`Miss a turn. Over to ${name(nextIdx())}.`,'red',()=>nextTeam());break;
     case'bankrupt':{
@@ -644,7 +644,7 @@ function showStand(final){
 /* rules: text is built from Setup so it always matches the game */
 const RULE={
   prize:s=>s.text||'You win a prize!',double:()=>'Spin again. Your next points are doubled',freeLetter:()=>'Call any letter for free, then spin or solve',
-  pickTile:()=>'Choose an empty tile to reveal, then spin or solve',randomLetter:()=>'We reveal a letter for you, then spin or solve',clue:()=>'The host gives you a clue, then spin or solve',loseTurn:()=>'Miss a turn',
+  pickTile:()=>'Choose an empty tile to reveal, then spin or solve',randomLetter:()=>'We reveal a letter for you, then spin or solve',clue:()=>'The host gives you a clue, then call a letter',loseTurn:()=>'Miss a turn',
   points:s=>`${fmt(s.value)} points for each letter`,bonus:s=>`${fmt(s.value)} bonus points`,mystery:s=>`Surprise bonus, up to ${fmt(s.value)} points`,
   bankrupt:()=>'Lose your points from this puzzle',bankruptAll:()=>'Lose all your points',host:()=>'The host decides'};
 const rt=(l,c,s)=>`<span class="rt ${c||''}" style="--s:calc(var(--u)*${s})">${l}</span>`;
