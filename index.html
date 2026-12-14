@@ -265,7 +265,7 @@ textarea{resize:vertical;line-height:1.45}
     <label class="chk"><input id="sAuto" type="checkbox"> Jump to the board after a spin that needs it</label>
   </div>
   <h3>Special wheel segments</h3>
-  <small>Effect · number (points for points, bonus and mystery; for double: points given if the team has 0; for prizes: how many to give, 0 = no limit) · announcement text (used by prizes)</small>
+  <small>Effect · number (points for points, bonus and mystery; for prizes: how many to give, 0 = no limit) · announcement text (used by prizes)</small>
   <div id="sSpecial" style="margin-top:8px"></div>
   <h3>Keyboard shortcuts</h3>
   <p>Space = spin · Tab = switch wheel / board · A–Z = call a letter · ← → = previous / next team · Ctrl+Z = undo · Esc = close. Click a team's card to edit its score or give it the turn.</p>
@@ -313,7 +313,7 @@ const SEGS=[...BASE], N=SEGS.length, ARC=2*Math.PI/N, TAU=2*Math.PI;
 const PAL=['#b52f3c','#e0ac45','#267653','#2a6f97'];
 const EFFECTS={
   prize:'Prize (announce the text), spin again',
-  double:'Double if the next letter is right',
+  double:'Spin again: next points are doubled',
   freeLetter:'Free letter: call any letter',
   pickTile:'Choose an empty tile to reveal',
   randomLetter:'Award a free letter (picked at random)',
@@ -337,7 +337,7 @@ const DEF={
   specials:{
     makan:{type:'prize',value:4,text:'Instant Christmas snacks!'},
     yasoh:{type:'prize',value:2,text:'Free prize: a shaker bottle!'},
-    heng:{type:'double',value:100,text:''},
+    heng:{type:'double',value:0,text:''},
     tantio:{type:'freeLetter',value:0,text:''},
     lobang:{type:'pickTile',value:0,text:''},
     boleh:{type:'clue',value:0,text:''},
@@ -359,7 +359,7 @@ try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.cfg&&d.G){
   delete d.cfg.vowelCost;delete d.cfg.vowelLimit;
   cfg={...cfg,...d.cfg,specials:sp,ver:CFGVER};G=d.G}}catch(e){}
 if(!G)G=fresh();
-function fix(){const n=cfg.teams.length;for(const k of['scores','round']){G[k]=(G[k]||[]).slice(0,n);while(G[k].length<n)G[k].push(0)}if(G.cur>=n)G.cur=0;if(G.pi>=cfg.puzzles.length)G.pi=0;G.used=G.used||[];if(G.free===true||G.free==='vowel')G.free='any';if(!G.free)G.free=null;G.pick=!!G.pick;G.vUsed=+G.vUsed||0;G.spins=+G.spins||0;G.given=G.given||{}}
+function fix(){const n=cfg.teams.length;for(const k of['scores','round']){G[k]=(G[k]||[]).slice(0,n);while(G[k].length<n)G[k].push(0)}if(G.cur>=n)G.cur=0;if(G.pi>=cfg.puzzles.length)G.pi=0;G.used=G.used||[];if(G.free===true||G.free==='vowel')G.free='any';if(!G.free)G.free=null;G.pick=!!G.pick;if(G.wedge&&G.wedge.dbl){G.wedge=null;G.boost=true}G.boost=!!G.boost;G.vUsed=+G.vUsed||0;G.spins=+G.spins||0;G.given=G.given||{}}
 fix();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cfg,G}))}catch(e){}};
 
@@ -381,9 +381,8 @@ const hidden=()=>[...new Set(answer().replace(/[^A-Z]/g,''))].filter(c=>!G.used.
 const sianN=()=>SEGS.includes('sian')?Math.max(0,Math.round(+cfg.sianSpin||0)):0, sianNext=()=>sianN()>0&&G.spins+1>=sianN();
 /* every letter is treated the same: spin, then call any letter */
 const lettersLeft=()=>hidden().length>0;
-/* double: award for a team with nothing to double, from the segment's points box in Setup */
-const zeroAward=()=>G.wedge&&G.wedge.zero!=null?G.wedge.zero:100;
-const dblText=()=>G.scores[G.cur]>0||!zeroAward()?'DOUBLE your points!':`${fmt(zeroAward())} points!`;
+/* Heng ah! (double): the team spins again and the points of its next points spin count double.
+   G.boost holds until a points spin uses it or the turn ends. */
 const clearPending=()=>{G.wedge=null;G.free=null;G.pick=false};
 function segInfo(i){const s=SEGS[i];if(typeof s==='number')return{label:s+' points',type:'points',value:s,key:null};const sp=cfg.specials[s]||{type:'host'};return{label:SPECIAL[s],key:s,type:sp.type,value:+sp.value||0,text:sp.text||''}}
 /* hidden: a prize space with a set number of prizes is out of play once they are all given (the wheel looks the same) */
@@ -470,15 +469,16 @@ function land(i){
   const s=segInfo(i),T=name(G.cur);G.last=s.label;
   const stay=(t,sub,cls,cb)=>flash(t,sub,cls,0,cb),board=()=>{if(cfg.autoBoard){setView('board');ui()}};
   switch(s.type){
-    case'points':
-      G.wedge={label:s.label,value:s.value};chime();
-      stay(s.key?s.label:s.value+' POINTS',`${s.key?s.value+' points per letter. ':'Per letter. '}${T}, call a letter!`,'',board);break;
+    case'points':{
+      const b=!!G.boost,v=s.value*(b?2:1);G.wedge={label:s.label,value:v,boost:b};chime();
+      if(b)stay(`${s.value} × 2 = ${v}`,`${SPECIAL.heng} ${v} points per letter. ${T}, call a letter!`,'',board);
+      else stay(s.key?s.label:s.value+' POINTS',`${s.key?s.value+' points per letter. ':'Per letter. '}${T}, call a letter!`,'',board);break;}
     case'bonus':case'mystery':{
       let v=s.value;if(s.type==='mystery'){const o=[.1,.2,.3,.5,1].map(x=>Math.max(10,Math.round(v*x/10)*10));v=o[Math.floor(Math.random()*o.length)]}
       add(G.cur,v);G.last=`${s.label} +${v}`;fanfare();stay(s.label,`+${v} points for ${T}! Spin again.`);break;}
     case'double':
-      G.wedge={label:s.label,value:0,dbl:true,zero:s.value};chime();
-      stay(s.label,'Right letter = '+dblText(),'',board);break;
+      G.boost=true;chime();
+      stay(s.label,`Spin again, ${T}! Your next points are doubled.`);break;
     case'prize':{
       const txt=s.text||'You win a prize!';fanfare();confetti();G.last=`${s.label} ${txt}`;
       G.given[s.key]=(G.given[s.key]||0)+1;
@@ -507,7 +507,7 @@ function land(i){
 }
 
 function nextTeam(step=1){
-  clearTimers();G.cur=(G.cur+(typeof step==='number'?step:1)+nT())%nT();clearPending();G.last='';G.vUsed=0;G.spins=0;
+  clearTimers();G.cur=(G.cur+(typeof step==='number'?step:1)+nT())%nT();clearPending();G.last='';G.vUsed=0;G.spins=0;G.boost=false;
   save();setView('wheel');callout('');ui();flash('Over to',name(G.cur),'',1500);
 }
 
@@ -520,17 +520,12 @@ function callLetter(L){
   if(!G.wedge&&G.free!=='any'){toast('Spin the wheel first, then call a letter');return}
   clearTimers();hideFlash();snap();setView('board');
   G.used.push(L);
-  const n=[...answer()].filter(c=>c===L).length,val=G.wedge?G.wedge.value:0,dbl=!!G.wedge&&!!G.wedge.dbl,zero=dbl?zeroAward():0;
+  const n=[...answer()].filter(c=>c===L).length,val=G.wedge?G.wedge.value:0,boosted=!!G.wedge&&!!G.wedge.boost;
+  if(boosted)G.boost=false;
   clearPending();renderBoard(L);
-  if(n>0&&dbl){
-    const T=name(G.cur),was=Math.max(0,G.scores[G.cur]);add(G.cur,was||zero);G.last='';
-    callout(was?`Correct! Points doubled: ${fmt(was)} → ${fmt(was*2)}`:zero?`Correct! +${fmt(zero)} points`:`Correct! But ${T} has 0 points to double`);
-    later(()=>{fanfare();confetti();if(was)flash('DOUBLED!',`${T}: ${fmt(was)} → ${fmt(was*2)} points`,'',3200);
-      else if(zero)flash(`+${fmt(zero)} POINTS!`,`Correct! ${T} gets ${fmt(zero)} points`,'',3200);
-      else flash('CORRECT!',`${T} has 0 points to double`,'',3000)},reduce?300:n*500+700);
-  }else if(n>0){const pts=val*n;if(pts)add(G.cur,pts);G.last='';
-    callout(`Yes! ${n} × ${L}${pts?`  +${fmt(pts)}`:''}`);
-  }else{buzz();callout(`No ${L}. Over to ${name(nextIdx())}.`,true);if(dbl)flash(G.scores[G.cur]>0||!zero?'NO DOUBLE':'NO POINTS',`No ${L}. Over to ${name(nextIdx())}.`,'red',2700);later(nextTeam,dbl?2900:2600)}
+  if(n>0){const pts=val*n;if(pts)add(G.cur,pts);G.last='';
+    callout(`Yes! ${n} × ${L}${pts?`  +${fmt(pts)}`:''}${boosted?'  (doubled!)':''}`);if(boosted&&pts)later(()=>{fanfare();confetti()},reduce?300:n*500+700);
+  }else{buzz();callout(`No ${L}. Over to ${name(nextIdx())}.`,true);later(nextTeam,2600)}
   save();ui();
 }
 function pickTile(L){
@@ -551,7 +546,7 @@ function nextPuz(){
   const go=()=>{
     if(G.pi+1>=cfg.puzzles.length){showStand(true);return}
     snap();clearTimers();G.pi++;G.used=[];G.solved=false;G.solvedBy=null;clearPending();G.last='';
-    G.round=G.round.map(()=>0);G.cur=nextIdx();G.vUsed=0;G.spins=0;save();renderBoard();callout('');setView('wheel');ui();
+    G.round=G.round.map(()=>0);G.cur=nextIdx();G.vUsed=0;G.spins=0;G.boost=false;save();renderBoard();callout('');setView('wheel');ui();
     flash(`Puzzle ${G.pi+1}`,`${name(G.cur)} spins first`,'',2200);
   };
   if(!G.solved)ask('This puzzle is not solved yet. Skip to the next one?',go);
@@ -599,13 +594,13 @@ function ui(){
   $('#nowName').textContent='Now playing: '+T;
   $('#sName').textContent=T;
   $('#sScore').innerHTML=`${fmt(G.scores[G.cur])} points<small>${G.round[G.cur]?`${G.round[G.cur]>0?'+':''}${fmt(G.round[G.cur])} this puzzle`:'&nbsp;'}</small>`;
-  $('#sResult').textContent=spinning?'Spinning…':G.solved?'Puzzle solved. Go to the board for the next puzzle.':G.wedge?(G.wedge.dbl?'Right letter = '+dblText():`Landed on ${G.wedge.label}: call a letter.`):G.free==='any'?'Free letter: call any letter.':G.pick?'Choose an empty tile on the board.':G.last?`Last spin: ${G.last}`:`${T}, spin the wheel or solve.`;
+  $('#sResult').textContent=spinning?'Spinning…':G.solved?'Puzzle solved. Go to the board for the next puzzle.':G.wedge?`Landed on ${G.wedge.label}${G.wedge.boost?' × 2':''}: call a letter.`:G.free==='any'?'Free letter: call any letter.':G.pick?'Choose an empty tile on the board.':G.boost?`${SPECIAL.heng} Spin again: next points are doubled.`:G.last?`Last spin: ${G.last}`:`${T}, spin the wheel or solve.`;
   let st;
   if(G.solved)st=(G.solvedBy!=null?`Solved by ${name(G.solvedBy)}!`:'Answer revealed.')+' Press "Next puzzle" when ready.';
   else if(G.pick)st=`${T}: choose an empty tile to reveal it.`;
-  else if(G.wedge&&G.wedge.dbl)st=`${T}: call a letter. Right = ${dblText()}`;
   else if(G.wedge)st=`${T}: ${G.wedge.value} points per letter. Call a letter.`;
   else if(G.free==='any')st=`${T}: call any letter for free.`;
+  else if(G.boost)st=`${T}: spin again. Your next points are doubled!`;
   else if(!lettersLeft())st=`${T}: all letters are showing. Solve!`;
   else st=`${T}: spin or solve.`;
   $('#status').textContent=st;
@@ -648,7 +643,7 @@ function showStand(final){
 
 /* rules: text is built from Setup so it always matches the game */
 const RULE={
-  prize:s=>s.text||'You win a prize!',double:()=>'Call a right letter to double your points',freeLetter:()=>'Call any letter for free, then spin or solve',
+  prize:s=>s.text||'You win a prize!',double:()=>'Spin again. Your next points are doubled',freeLetter:()=>'Call any letter for free, then spin or solve',
   pickTile:()=>'Choose an empty tile to reveal, then spin or solve',randomLetter:()=>'We reveal a letter for you, then spin or solve',clue:()=>'The host gives you a clue, then spin or solve',loseTurn:()=>'Miss a turn',
   points:s=>`${fmt(s.value)} points for each letter`,bonus:s=>`${fmt(s.value)} bonus points`,mystery:s=>`Surprise bonus, up to ${fmt(s.value)} points`,
   bankrupt:()=>'Lose your points from this puzzle',bankruptAll:()=>'Lose all your points',host:()=>'The host decides'};
@@ -742,13 +737,13 @@ function drawSpin(){
   })(t0);
 }
 function drawPicked(i){
-  dPick=i;snap();G.cur=i;G.drawn=true;G.vUsed=0;G.spins=0;clearPending();G.last='';save();ui();fanfare();confetti();
+  dPick=i;snap();G.cur=i;G.drawn=true;G.vUsed=0;G.spins=0;G.boost=false;clearPending();G.last='';save();ui();fanfare();confetti();
   const n=nT(),seq=Array.from({length:n},(_,k)=>(i+k)%n);
   $('#dRes').innerHTML=`<div class="dWin">${esc(name(i))} starts!</div><p>Order of play:</p><p>${seq.map(j=>esc(tLab(j))).join(' → ')}</p>`;
   const g=$('#dGo');g.textContent='Start the game';g.dataset.act='dStart';g.disabled=false;
 }
 function drawStart(){closeDraw();setView('wheel');ui();flash("Let's play!",`${name(G.cur)} spins first`,'',2400)}
-function drawSkip(){snap();G.cur=0;G.drawn=true;G.vUsed=0;G.spins=0;save();closeDraw();setView('wheel');ui()}
+function drawSkip(){snap();G.cur=0;G.drawn=true;G.vUsed=0;G.spins=0;G.boost=false;save();closeDraw();setView('wheel');ui()}
 
 /* setup */
 function openSetup(){
@@ -804,7 +799,7 @@ document.addEventListener('click',e=>{
     case'saveSetup':saveSetup();break;
     case'restart':ask('Restart the game? All scores go back to 0 and play returns to puzzle 1.',()=>{snap();clearTimers();G=fresh();save();closeAll();setView('wheel');drawRot();renderBoard();callout('');ui();showDraw()});break;
     case'tdSave':snap();G.scores[tdIdx]=Math.round(+$('#tdScore').value||0);save();closeAll();ui();break;
-    case'tdTurn':if(!spinning){snap();closeAll();G.cur=tdIdx;G.vUsed=0;G.spins=0;clearPending();save();setView('wheel');ui();flash('Over to',name(G.cur),'',1500)}break;
+    case'tdTurn':if(!spinning){snap();closeAll();G.cur=tdIdx;G.vUsed=0;G.spins=0;G.boost=false;clearPending();save();setView('wheel');ui();flash('Over to',name(G.cur),'',1500)}break;
     case'close':closeAll();break;
   }
 });
