@@ -260,7 +260,7 @@ textarea{resize:vertical;line-height:1.45}
     <label>Puzzles, one per line: Category | Answer<textarea id="sPuz" rows="12"></textarea><small>Puzzles 5–10 are sample Christmas puzzles. Replace them with your own.</small></label>
   </div>
   <div class="g3">
-    <label>Hidden: Ya Soh Jin Jia Hoh chance (× normal, 1 = same as others)<input id="sYasohX" type="number" min="1" step="1"></label>
+    <label>Hidden: Ya Soh Jin Jia Hoh at these minutes (empty = by chance)<input id="sYasohAt" type="text"><small id="sClock"></small></label>
     <label>Hidden: this spin of a turn lands on Sian lah! (0 = off)<input id="sSian" type="number" min="0" step="1"></label>
     <label>Bonus for solving<input id="sBonus" type="number" min="0" step="10"></label>
     <label class="chk"><input id="sAuto" type="checkbox"> Jump to the board after a spin that needs it</label>
@@ -334,7 +334,7 @@ const DEF={
     {c:'Christmas Blessing',a:'GOOD NEWS'},{c:'Christmas Food',a:'LOG CAKE'},{c:'Christmas Story',a:'BABY JESUS'},{c:'Hope of All Nations',a:'JESUS CHRIST'},
     {c:'Christmas Carol',a:'SILENT NIGHT'},{c:'Christmas Carol',a:'JOY TO THE WORLD'},{c:'Name of Jesus',a:'PRINCE OF PEACE'},
     {c:'Christmas Story',a:'WISE MEN FROM THE EAST'},{c:'Bible Verse',a:'GLORY TO GOD IN THE HIGHEST'},{c:'Christmas Story',a:'NO ROOM AT THE INN'}],
-  sianSpin:4, yasohX:3, solveBonus:300, autoBoard:true,
+  sianSpin:4, yasohAt:'10, 20', solveBonus:300, autoBoard:true,
   specials:{
     makan:{type:'prize',value:4,text:'Instant Christmas snacks!'},
     yasoh:{type:'prize',value:2,text:'Free prize: a shaker bottle!'},
@@ -357,7 +357,7 @@ try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.cfg&&d.G){
   if(!(d.cfg.ver>=6)&&old&&old.length===14&&old.every((t,i)=>t===GREEK[i]||t===GREEK[i].split(' ')[0]))delete d.cfg.teams;
   for(const k in sp)if(sp[k].type==='freeVowel')sp[k]={...sp[k],type:'freeLetter'}; /* v8: all letters are the same, no vowel rules */
   if(!(d.cfg.ver>=9)&&sp.boleh&&sp.boleh.type==='randomLetter')sp.boleh={...sp.boleh,type:'clue'}; /* v9: Boleh Pun Chan = host's clue */
-  delete d.cfg.vowelCost;delete d.cfg.vowelLimit;
+  delete d.cfg.yasohX;delete d.cfg.vowelCost;delete d.cfg.vowelLimit;
   cfg={...cfg,...d.cfg,specials:sp,ver:CFGVER};G=d.G}}catch(e){}
 if(!G)G=fresh();
 function fix(){const n=cfg.teams.length;for(const k of['scores','round']){G[k]=(G[k]||[]).slice(0,n);while(G[k].length<n)G[k].push(0)}if(G.cur>=n)G.cur=0;if(G.pi>=cfg.puzzles.length)G.pi=0;G.used=G.used||[];if(G.free===true||G.free==='vowel')G.free='any';if(!G.free)G.free=null;G.pick=!!G.pick;if(G.wedge&&G.wedge.dbl){G.wedge=null;G.boost=true}G.boost=!!G.boost;G.vUsed=+G.vUsed||0;G.spins=+G.spins||0;G.given=G.given||{}}
@@ -390,7 +390,13 @@ const clearPending=()=>{G.wedge=null;G.free=null;G.pick=false};
 function segInfo(i){const s=SEGS[i];if(typeof s==='number')return{label:s+' points',type:'points',value:s,key:null};const sp=cfg.specials[s]||{type:'host'};return{label:SPECIAL[s],key:s,type:sp.type,value:+sp.value||0,text:sp.text||''}}
 /* hidden: a prize space with a set number of prizes is out of play once they are all given (the wheel looks the same) */
 const left=k=>{const sp=cfg.specials[k];return sp&&sp.type==='prize'&&+sp.value>0?Math.max(0,+sp.value-(G.given[k]||0)):Infinity};
-const gone=i=>typeof SEGS[i]==='string'&&left(SEGS[i])<=0;
+/* hidden: Ya Soh Jin Jia Hoh goes by the game clock (cfg.yasohAt, in minutes). It never comes up by chance;
+   at each time the next free spin lands on it. An empty list = ordinary chance. */
+const times=()=>String(cfg.yasohAt||'').split(/[^\d.]+/).filter(Boolean).map(Number).sort((a,b)=>a-b);
+const timed=()=>times().length>0&&cfg.specials.yasoh.type==='prize';
+const mins=()=>G.t0?(Date.now()-G.t0)/60000:0;
+const due=()=>timed()&&left('yasoh')>0&&(G.given.yasoh||0)<times().filter(t=>mins()>=t).length;
+const gone=i=>typeof SEGS[i]==='string'&&(left(SEGS[i])<=0||(SEGS[i]==='yasoh'&&timed()));
 const segAt=r=>Math.floor((((-r)%TAU+TAU)%TAU)/ARC)%N;
 
 /* sound */
@@ -453,14 +459,14 @@ function spin(){
   if(pending()){toast(G.pick?'Choose a tile first, or solve':'Call a letter or solve first');return}
   if(G.solved){toast('Puzzle solved. Press "Next puzzle".');return}
   if(!lettersLeft()){toast('All letters are showing: solve the puzzle');return}
+  if(!G.t0)G.t0=Date.now();
   clearTimers();hideFlash();callout('');snap();setView('wheel');
   clearPending();spinning=true;A();
   /* the spin after Heng ah! always lands on points, even when it would be the hidden Sian lah! spin */
   G.spins++;G.forced=!G.boost&&sianNext()&&G.spins>=sianN();
   ui();
-  /* hidden: Ya Soh Jin Jia Hoh comes up yasohX times as often as other spaces, until its prizes run out */
-  const start=G.rot,ok=SEGS.map((_,i)=>i).filter(i=>!gone(i)&&(!G.boost||typeof SEGS[i]==='number')),bag=ok.flatMap(i=>SEGS[i]==='yasoh'?Array(Math.max(1,Math.round(+cfg.yasohX||1))).fill(i):[i]);
-  const j=G.forced?SEGS.indexOf('sian'):bag[Math.floor(Math.random()*bag.length)];
+  const start=G.rot,ok=SEGS.map((_,i)=>i).filter(i=>!gone(i)&&(!G.boost||typeof SEGS[i]==='number'));
+  const j=G.forced?SEGS.indexOf('sian'):!G.boost&&due()?SEGS.indexOf('yasoh'):ok[Math.floor(Math.random()*ok.length)];
   const m=(j+.2+.6*Math.random())*ARC,target=-m+TAU*(Math.ceil((start+5*TAU+m)/TAU)+Math.floor(Math.random()*2));
   const dur=reduce?1500:5400+Math.random()*1400,t0=performance.now();let last=segAt(start);
   const ptr=$('#pointer');
@@ -749,14 +755,14 @@ function drawPicked(i){
   $('#dRes').innerHTML=`<div class="dWin">${esc(name(i))} starts!</div><p>Order of play:</p><p>${seq.map(j=>esc(tLab(j))).join(' → ')}</p>`;
   const g=$('#dGo');g.textContent='Start the game';g.dataset.act='dStart';g.disabled=false;
 }
-function drawStart(){closeDraw();setView('wheel');ui();flash("Let's play!",`${name(G.cur)} spins first`,'',2400)}
-function drawSkip(){snap();G.cur=0;G.drawn=true;G.vUsed=0;G.spins=0;G.boost=false;save();closeDraw();setView('wheel');ui()}
+function drawStart(){G.t0=Date.now();closeDraw();setView('wheel');ui();flash("Let's play!",`${name(G.cur)} spins first`,'',2400)}
+function drawSkip(){snap();G.t0=Date.now();G.cur=0;G.drawn=true;G.vUsed=0;G.spins=0;G.boost=false;save();closeDraw();setView('wheel');ui()}
 
 /* setup */
 function openSetup(){
   $('#sTeams').value=cfg.teams.join('\n');
   $('#sPuz').value=cfg.puzzles.map(p=>`${p.c} | ${p.a}`).join('\n');
-  $('#sYasohX').value=Math.max(1,Math.round(+cfg.yasohX||1));$('#sSian').value=Math.max(0,Math.round(+cfg.sianSpin||0));$('#sBonus').value=cfg.solveBonus;$('#sAuto').checked=!!cfg.autoBoard;
+  $('#sYasohAt').value=times().join(', ');$('#sClock').textContent=G.t0?`Game clock: ${Math.floor(mins())} min`:'Game clock: not started';$('#sSian').value=Math.max(0,Math.round(+cfg.sianSpin||0));$('#sBonus').value=cfg.solveBonus;$('#sAuto').checked=!!cfg.autoBoard;
   $('#sSpecial').innerHTML=Object.keys(SPECIAL).map(k=>{const sp=cfg.specials[k];return`<div class="sp"><b>${esc(SPECIAL[k])}</b><select data-sp="${k}" aria-label="${esc(SPECIAL[k])} effect">${Object.entries(EFFECTS).map(([v,l])=>`<option value="${v}"${sp.type===v?' selected':''}>${esc(l)}</option>`).join('')}</select><input type="number" min="0" step="10" data-spv="${k}" value="${+sp.value||0}" aria-label="${esc(SPECIAL[k])} points"><input type="text" data-spt="${k}" value="${esc(sp.text||'')}" placeholder="Prize text" aria-label="${esc(SPECIAL[k])} announcement"></div>`}).join('');
   open('#setupDlg');
 }
@@ -767,7 +773,7 @@ function saveSetup(){
   if(!puzzles.length){toast('Enter at least 1 puzzle');return}
   snap();
   const puzChanged=JSON.stringify(puz())!==JSON.stringify(puzzles[G.pi]);
-  cfg.teams=teams;cfg.puzzles=puzzles;cfg.yasohX=Math.max(1,Math.round(+$('#sYasohX').value||1));cfg.sianSpin=Math.max(0,Math.round(+$('#sSian').value||0));cfg.solveBonus=Math.max(0,+$('#sBonus').value||0);cfg.autoBoard=$('#sAuto').checked;
+  cfg.teams=teams;cfg.puzzles=puzzles;cfg.yasohAt=$('#sYasohAt').value.trim();cfg.sianSpin=Math.max(0,Math.round(+$('#sSian').value||0));cfg.solveBonus=Math.max(0,+$('#sBonus').value||0);cfg.autoBoard=$('#sAuto').checked;
   document.querySelectorAll('[data-sp]').forEach(s=>{const k=s.dataset.sp;cfg.specials[k]={type:s.value,value:Math.max(0,+document.querySelector(`[data-spv="${k}"]`).value||0),text:document.querySelector(`[data-spt="${k}"]`).value.trim()}});
   fix();if(puzChanged&&!G.solved)G.used=[];
   save();closeAll();ui();layout();drawWheel();renderBoard();toast('Setup saved');
