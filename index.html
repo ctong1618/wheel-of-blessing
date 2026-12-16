@@ -240,7 +240,7 @@ textarea{resize:vertical;line-height:1.45}
     <div id="drawWrap"><div class="pointer" id="dPtr"></div><canvas id="drawCv" aria-label="Team draw wheel"></canvas><button id="drawHub" data-act="dSpin">SPIN</button></div>
     <div id="dRes" aria-live="polite"></div>
   </div>
-  <div id="dNav"><button class="control plain" data-act="dSkip" id="dSkip">Skip</button><button class="control plain" data-act="full">Full screen</button><button class="control primary" data-act="dSpin" id="dGo">Spin</button></div>
+  <div id="dNav"><button class="control plain" data-act="dSkip" id="dSkip">Skip</button><button class="control plain" data-act="rules" id="dRules">Rules</button><button class="control plain" data-act="full">Full screen</button><button class="control primary" data-act="dSpin" id="dGo">Spin</button></div>
 </section>
 
 <section id="rules" role="dialog" aria-modal="true" aria-labelledby="rTitle" hidden>
@@ -699,9 +699,9 @@ const freshGame=()=>!G.pi&&!G.cur&&!G.used.length&&!G.solved&&!G.wedge&&!G.last&
 function showRules(i=0){
   if(spinning)return;const P=rulePages();rPg=Math.max(0,Math.min(P.length-1,i));
   $('#rTitle').textContent=P[rPg][0];$('#rBody').innerHTML=P[rPg][1];$('#rPage').textContent=`${rPg+1} of ${P.length}`;
-  const last=rPg===P.length-1;$('#rBack').disabled=!rPg;$('#rSkip').textContent=freshGame()?'Skip rules':'Back to game';
-  $('#rNext').textContent=last?(freshGame()?'Start the game':'Back to game'):'Next →';
-  $('#rules').hidden=false;$('#rules').scrollTop=0;fitRules();for(const s of['header','main','#teamsBar'])$(s).inert=true;
+  const last=rPg===P.length-1;$('#rBack').disabled=!rPg;$('#rSkip').textContent=drawOpen()?'Close rules':freshGame()?'Skip rules':'Back to game';
+  $('#rNext').textContent=last?(drawOpen()?'Close rules':freshGame()?'Start the game':'Back to game'):'Next →';
+  $('#rules').hidden=false;$('#rules').scrollTop=0;fitRules();for(const s of['header','main','#teamsBar','#draw'])$(s).inert=true;
 }
 /* shrink a page only if its text is too tall for the window (e.g. long prize text) */
 function fitRules(){
@@ -709,7 +709,7 @@ function fitRules(){
   const tall=()=>b.lastElementChild.getBoundingClientRect().bottom-b.firstElementChild.getBoundingClientRect().top>b.clientHeight;
   for(let k=.96;tall()&&k>.5;k-=.04)b.style.setProperty('--u',`calc(min(1vw,1.78vh)*${k})`);
 }
-function closeRules(){$('#rules').hidden=true;for(const s of['header','main','#teamsBar'])$(s).inert=false}
+function closeRules(){$('#rules').hidden=true;$('#draw').inert=false;for(const s of['header','main','#teamsBar'])$(s).inert=drawOpen()} /* back to the draw if it was opened from there */
 const nextRule=()=>rPg>=rulePages().length-1?closeRules():showRules(rPg+1);
 
 /* who starts: a spin of a team wheel at the start of a game; play then goes round in number order */
@@ -740,14 +740,14 @@ function showDraw(){
   if(spinning)return;dPick=null;closeAll();closeRules();hideFlash();
   $('#draw').hidden=false;for(const s of['header','main','#teamsBar'])$(s).inert=true;
   $('#dRes').innerHTML='<p>Spin the wheel to pick the team that plays first.</p>';
-  const g=$('#dGo');g.textContent='Spin';g.dataset.act='dSpin';g.disabled=false;$('#drawHub').disabled=false;
+  const g=$('#dGo');g.textContent='Spin';g.dataset.act='dSpin';g.disabled=$('#dRules').disabled=false;$('#drawHub').disabled=false;
   const k=$('#dSkip');k.hidden=false;k.textContent=`Skip: ${name(0)} starts`;
   drawTeams();
 }
 function closeDraw(){$('#draw').hidden=true;for(const s of['header','main','#teamsBar'])$(s).inert=false}
 function drawSpin(){
   if(dSpinning||dPick!=null)return;dSpinning=true;A();
-  $('#dGo').disabled=$('#drawHub').disabled=true;$('#dSkip').hidden=true;$('#dRes').innerHTML='<p>Spinning…</p>';
+  $('#dGo').disabled=$('#drawHub').disabled=true;$('#dRules').disabled=true;$('#dSkip').hidden=true;$('#dRes').innerHTML='<p>Spinning…</p>';
   const n=nT(),arc=TAU/n,at=r=>Math.floor((((-r)%TAU+TAU)%TAU)/arc)%n;
   const start=dRot;let target=start+TAU*(4+Math.random()*2)+Math.random()*TAU;
   const f=((((-target)%TAU+TAU)%TAU)%arc)/arc;if(f<.15)target-=arc*.2;if(f>.85)target+=arc*.2;
@@ -762,7 +762,7 @@ function drawPicked(i){
   dPick=i;snap();G.cur=i;G.drawn=true;G.vUsed=0;G.spins=0;G.boost=false;G.prized=false;clearPending();G.last='';save();ui();fanfare();confetti();
   const n=nT(),seq=Array.from({length:n},(_,k)=>(i+k)%n);
   $('#dRes').innerHTML=`<div class="dWin">${esc(name(i))} starts!</div><p>Order of play:</p><p>${seq.map(j=>esc(tLab(j))).join(' → ')}</p>`;
-  const g=$('#dGo');g.textContent='Start the game';g.dataset.act='dStart';g.disabled=false;
+  const g=$('#dGo');g.textContent='Start the game';g.dataset.act='dStart';g.disabled=$('#dRules').disabled=false;
 }
 function drawStart(){G.t0=Date.now();closeDraw();setView('wheel');ui();flash("Let's play!",`${name(G.cur)} spins first`,'',2400)}
 function drawSkip(){snap();G.t0=Date.now();G.cur=0;G.drawn=true;G.vUsed=0;G.spins=0;G.boost=false;G.prized=false;save();closeDraw();setView('wheel');ui()}
@@ -806,7 +806,7 @@ document.addEventListener('click',e=>{
     case'solveBad':solveBad();break;
     case'reveal':reveal();break;
     case'nextPuz':nextPuz();break;
-    case'rules':if(spinning)toast('Wait for the wheel to stop');else{clearTimeout(flashT);hideFlash();showRules()}break;
+    case'rules':if(spinning||dSpinning)toast('Wait for the wheel to stop');else{clearTimeout(flashT);hideFlash();showRules()}break;
     case'dSpin':drawSpin();break;
     case'dStart':drawStart();break;
     case'dSkip':drawSkip();break;
@@ -830,7 +830,7 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if
 addEventListener('keydown',e=>{
   if(document.querySelector('.modal.on')){if(e.key==='Escape')closeAll();return}
   if(e.target.matches('input,textarea,select'))return;
-  if(drawOpen()){
+  if(drawOpen()&&!rulesOpen()){
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     if([' ','Enter'].includes(e.key)){if(e.target.closest&&e.target.closest('button'))return;e.preventDefault();if(!e.repeat)(dPick==null?drawSpin():drawStart())}
     return;
