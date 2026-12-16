@@ -260,7 +260,8 @@ textarea{resize:vertical;line-height:1.45}
     <label>Puzzles, one per line: Category | Answer<textarea id="sPuz" rows="12"></textarea><small>Puzzles 5–10 are sample Christmas puzzles. Replace them with your own.</small></label>
   </div>
   <div class="g3">
-    <label>Hidden: Ya Soh Jin Jia Hoh at these minutes (empty = by chance)<input id="sYasohAt" type="text"><small id="sClock"></small></label>
+    <label>Hidden: Ya Soh Jin Jia Hoh at these minutes (empty = by chance)<input id="sYasohAt" type="text"></label>
+    <label>Hidden: Makan Time! at these minutes (empty = by chance)<input id="sMakanAt" type="text"><small id="sClock"></small></label>
     <label>Hidden: this spin of a turn lands on Sian lah! (0 = off)<input id="sSian" type="number" min="0" step="1"></label>
     <label>Bonus for solving<input id="sBonus" type="number" min="0" step="10"></label>
     <label class="chk"><input id="sAuto" type="checkbox"> Jump to the board after a spin that needs it</label>
@@ -334,7 +335,7 @@ const DEF={
     {c:'Christmas Blessing',a:'GOOD NEWS'},{c:'Christmas Food',a:'LOG CAKE'},{c:'Christmas Story',a:'BABY JESUS'},{c:'Hope of All Nations',a:'JESUS CHRIST'},
     {c:'Christmas Carol',a:'SILENT NIGHT'},{c:'Christmas Carol',a:'JOY TO THE WORLD'},{c:'Name of Jesus',a:'PRINCE OF PEACE'},
     {c:'Christmas Story',a:'WISE MEN FROM THE EAST'},{c:'Bible Verse',a:'GLORY TO GOD IN THE HIGHEST'},{c:'Christmas Story',a:'NO ROOM AT THE INN'}],
-  sianSpin:4, yasohAt:'10, 20', solveBonus:300, autoBoard:true,
+  sianSpin:4, yasohAt:'10, 20', makanAt:'3, 7, 13, 17', solveBonus:300, autoBoard:true,
   specials:{
     makan:{type:'prize',value:4,text:'Instant Christmas snacks!'},
     yasoh:{type:'prize',value:2,text:'Free prize: a shaker bottle!'},
@@ -390,13 +391,15 @@ const clearPending=()=>{G.wedge=null;G.free=null;G.pick=false};
 function segInfo(i){const s=SEGS[i];if(typeof s==='number')return{label:s+' points',type:'points',value:s,key:null};const sp=cfg.specials[s]||{type:'host'};return{label:SPECIAL[s],key:s,type:sp.type,value:+sp.value||0,text:sp.text||''}}
 /* hidden: a prize space with a set number of prizes is out of play once they are all given (the wheel looks the same) */
 const left=k=>{const sp=cfg.specials[k];return sp&&sp.type==='prize'&&+sp.value>0?Math.max(0,+sp.value-(G.given[k]||0)):Infinity};
-/* hidden: Ya Soh Jin Jia Hoh goes by the game clock (cfg.yasohAt, in minutes). It never comes up by chance;
-   at each time the next free spin lands on it. An empty list = ordinary chance. */
-const times=()=>String(cfg.yasohAt||'').split(/[^\d.]+/).filter(Boolean).map(Number).sort((a,b)=>a-b);
-const timed=()=>times().length>0&&cfg.specials.yasoh.type==='prize';
+/* hidden: both prizes go by the game clock (cfg.yasohAt and cfg.makanAt, in minutes). They never come up by chance;
+   at each time the next free spin lands on that prize. An empty list = ordinary chance. */
+const TIMED=['yasoh','makan'];
+const times=k=>String(cfg[k+'At']||'').split(/[^\d.]+/).filter(Boolean).map(Number).sort((a,b)=>a-b);
+const timed=k=>TIMED.includes(k)&&times(k).length>0&&cfg.specials[k].type==='prize';
 const mins=()=>G.t0?(Date.now()-G.t0)/60000:0;
-const due=()=>timed()&&left('yasoh')>0&&(G.given.yasoh||0)<times().filter(t=>mins()>=t).length;
-const gone=i=>typeof SEGS[i]==='string'&&(left(SEGS[i])<=0||(SEGS[i]==='yasoh'&&timed()));
+/* the prize that has waited longest, or undefined; one per turn, so overdue prizes go to different teams */
+const due=()=>G.prized?undefined:TIMED.filter(k=>timed(k)&&left(k)>0).map(k=>({k,t:times(k)[G.given[k]||0]})).filter(x=>x.t<=mins()).sort((a,b)=>a.t-b.t).map(x=>x.k)[0];
+const gone=i=>typeof SEGS[i]==='string'&&(left(SEGS[i])<=0||timed(SEGS[i]));
 const segAt=r=>Math.floor((((-r)%TAU+TAU)%TAU)/ARC)%N;
 
 /* sound */
@@ -466,7 +469,7 @@ function spin(){
   G.spins++;G.forced=!G.boost&&sianNext()&&G.spins>=sianN();
   ui();
   const start=G.rot,ok=SEGS.map((_,i)=>i).filter(i=>!gone(i)&&(!G.boost||typeof SEGS[i]==='number'));
-  const j=G.forced?SEGS.indexOf('sian'):!G.boost&&due()?SEGS.indexOf('yasoh'):ok[Math.floor(Math.random()*ok.length)];
+  const d=G.boost?null:due(),j=G.forced?SEGS.indexOf('sian'):d?SEGS.indexOf(d):ok[Math.floor(Math.random()*ok.length)];
   const m=(j+.2+.6*Math.random())*ARC,target=-m+TAU*(Math.ceil((start+5*TAU+m)/TAU)+Math.floor(Math.random()*2));
   const dur=reduce?1500:5400+Math.random()*1400,t0=performance.now();let last=segAt(start);
   const ptr=$('#pointer');
@@ -494,7 +497,7 @@ function land(i){
       stay(s.label,`Spin again, ${T}! Your next points are doubled.`);break;
     case'prize':{
       const txt=s.text||'You win a prize!';fanfare();confetti();G.last=`${s.label} ${txt}`;
-      G.given[s.key]=(G.given[s.key]||0)+1;
+      G.given[s.key]=(G.given[s.key]||0)+1;G.prized=true;
       stay(s.label,`${txt} Well done ${T}. Spin again!`);break;}
     case'freeLetter':
       G.free='any';chime();stay(s.label,`${T}, call any letter for FREE!`,'',board);break;
@@ -520,7 +523,7 @@ function land(i){
 }
 
 function nextTeam(step=1){
-  clearTimers();G.cur=(G.cur+(typeof step==='number'?step:1)+nT())%nT();clearPending();G.last='';G.vUsed=0;G.spins=0;G.boost=false;
+  clearTimers();G.cur=(G.cur+(typeof step==='number'?step:1)+nT())%nT();clearPending();G.last='';G.vUsed=0;G.spins=0;G.boost=false;G.prized=false;
   save();setView('wheel');callout('');ui();flash('Over to',name(G.cur),'',1500);
 }
 
@@ -559,7 +562,7 @@ function nextPuz(){
   const go=()=>{
     if(G.pi+1>=cfg.puzzles.length){showStand(true);return}
     snap();clearTimers();G.pi++;G.used=[];G.solved=false;G.solvedBy=null;clearPending();G.last='';
-    G.round=G.round.map(()=>0);G.cur=nextIdx();G.vUsed=0;G.spins=0;G.boost=false;save();renderBoard();callout('');setView('wheel');ui();
+    G.round=G.round.map(()=>0);G.cur=nextIdx();G.vUsed=0;G.spins=0;G.boost=false;G.prized=false;save();renderBoard();callout('');setView('wheel');ui();
     flash(`Puzzle ${G.pi+1}`,`${name(G.cur)} spins first`,'',2200);
   };
   if(!G.solved)ask('This puzzle is not solved yet. Skip to the next one?',go);
@@ -750,19 +753,19 @@ function drawSpin(){
   })(t0);
 }
 function drawPicked(i){
-  dPick=i;snap();G.cur=i;G.drawn=true;G.vUsed=0;G.spins=0;G.boost=false;clearPending();G.last='';save();ui();fanfare();confetti();
+  dPick=i;snap();G.cur=i;G.drawn=true;G.vUsed=0;G.spins=0;G.boost=false;G.prized=false;clearPending();G.last='';save();ui();fanfare();confetti();
   const n=nT(),seq=Array.from({length:n},(_,k)=>(i+k)%n);
   $('#dRes').innerHTML=`<div class="dWin">${esc(name(i))} starts!</div><p>Order of play:</p><p>${seq.map(j=>esc(tLab(j))).join(' → ')}</p>`;
   const g=$('#dGo');g.textContent='Start the game';g.dataset.act='dStart';g.disabled=false;
 }
 function drawStart(){G.t0=Date.now();closeDraw();setView('wheel');ui();flash("Let's play!",`${name(G.cur)} spins first`,'',2400)}
-function drawSkip(){snap();G.t0=Date.now();G.cur=0;G.drawn=true;G.vUsed=0;G.spins=0;G.boost=false;save();closeDraw();setView('wheel');ui()}
+function drawSkip(){snap();G.t0=Date.now();G.cur=0;G.drawn=true;G.vUsed=0;G.spins=0;G.boost=false;G.prized=false;save();closeDraw();setView('wheel');ui()}
 
 /* setup */
 function openSetup(){
   $('#sTeams').value=cfg.teams.join('\n');
   $('#sPuz').value=cfg.puzzles.map(p=>`${p.c} | ${p.a}`).join('\n');
-  $('#sYasohAt').value=times().join(', ');$('#sClock').textContent=G.t0?`Game clock: ${Math.floor(mins())} min`:'Game clock: not started';$('#sSian').value=Math.max(0,Math.round(+cfg.sianSpin||0));$('#sBonus').value=cfg.solveBonus;$('#sAuto').checked=!!cfg.autoBoard;
+  $('#sYasohAt').value=times('yasoh').join(', ');$('#sMakanAt').value=times('makan').join(', ');$('#sClock').textContent=G.t0?`Game clock: ${Math.floor(mins())} min`:'Game clock: not started';$('#sSian').value=Math.max(0,Math.round(+cfg.sianSpin||0));$('#sBonus').value=cfg.solveBonus;$('#sAuto').checked=!!cfg.autoBoard;
   $('#sSpecial').innerHTML=Object.keys(SPECIAL).map(k=>{const sp=cfg.specials[k];return`<div class="sp"><b>${esc(SPECIAL[k])}</b><select data-sp="${k}" aria-label="${esc(SPECIAL[k])} effect">${Object.entries(EFFECTS).map(([v,l])=>`<option value="${v}"${sp.type===v?' selected':''}>${esc(l)}</option>`).join('')}</select><input type="number" min="0" step="10" data-spv="${k}" value="${+sp.value||0}" aria-label="${esc(SPECIAL[k])} points"><input type="text" data-spt="${k}" value="${esc(sp.text||'')}" placeholder="Prize text" aria-label="${esc(SPECIAL[k])} announcement"></div>`}).join('');
   open('#setupDlg');
 }
@@ -773,7 +776,7 @@ function saveSetup(){
   if(!puzzles.length){toast('Enter at least 1 puzzle');return}
   snap();
   const puzChanged=JSON.stringify(puz())!==JSON.stringify(puzzles[G.pi]);
-  cfg.teams=teams;cfg.puzzles=puzzles;cfg.yasohAt=$('#sYasohAt').value.trim();cfg.sianSpin=Math.max(0,Math.round(+$('#sSian').value||0));cfg.solveBonus=Math.max(0,+$('#sBonus').value||0);cfg.autoBoard=$('#sAuto').checked;
+  cfg.teams=teams;cfg.puzzles=puzzles;cfg.yasohAt=$('#sYasohAt').value.trim();cfg.makanAt=$('#sMakanAt').value.trim();cfg.sianSpin=Math.max(0,Math.round(+$('#sSian').value||0));cfg.solveBonus=Math.max(0,+$('#sBonus').value||0);cfg.autoBoard=$('#sAuto').checked;
   document.querySelectorAll('[data-sp]').forEach(s=>{const k=s.dataset.sp;cfg.specials[k]={type:s.value,value:Math.max(0,+document.querySelector(`[data-spv="${k}"]`).value||0),text:document.querySelector(`[data-spt="${k}"]`).value.trim()}});
   fix();if(puzChanged&&!G.solved)G.used=[];
   save();closeAll();ui();layout();drawWheel();renderBoard();toast('Setup saved');
@@ -812,7 +815,7 @@ document.addEventListener('click',e=>{
     case'saveSetup':saveSetup();break;
     case'restart':ask('Restart the game? All scores go back to 0 and play returns to puzzle 1.',()=>{snap();clearTimers();G=fresh();save();closeAll();setView('wheel');drawRot();renderBoard();callout('');ui();showDraw()});break;
     case'tdSave':snap();G.scores[tdIdx]=Math.round(+$('#tdScore').value||0);save();closeAll();ui();break;
-    case'tdTurn':if(!spinning){snap();closeAll();G.cur=tdIdx;G.vUsed=0;G.spins=0;G.boost=false;clearPending();save();setView('wheel');ui();flash('Over to',name(G.cur),'',1500)}break;
+    case'tdTurn':if(!spinning){snap();closeAll();G.cur=tdIdx;G.vUsed=0;G.spins=0;G.boost=false;G.prized=false;clearPending();save();setView('wheel');ui();flash('Over to',name(G.cur),'',1500)}break;
     case'close':closeAll();break;
   }
 });
