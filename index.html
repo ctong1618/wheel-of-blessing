@@ -267,7 +267,7 @@ textarea{resize:vertical;line-height:1.45}
     <label class="chk"><input id="sAuto" type="checkbox"> Jump to the board after a spin that needs it</label>
   </div>
   <h3>Special wheel segments</h3>
-  <small>Effect · number (points for points, bonus and mystery; for prizes: how many to give, 0 = no limit) · announcement text (used by prizes)</small>
+  <small>Effect · number (points for points, bonus, mystery and lucky letter; for prizes: how many to give, 0 = no limit) · announcement text (used by prizes)</small>
   <div id="sSpecial" style="margin-top:8px"></div>
   <h3>Keyboard shortcuts</h3>
   <p>Space = spin · Tab = switch wheel / board · A–Z = call a letter · ← → = previous / next team · Ctrl+Z = undo · Esc = close. Click a team's card to edit its score or give it the turn.</p>
@@ -306,7 +306,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KEY='wob-v1', MAXROW=14, CFGVER=9;
+const KEY='wob-v1', MAXROW=14, CFGVER=10;
 
 /* wheel: the 18 segments from the photo, once each */
 const SPECIAL={yasoh:'Ya Soh Jin Jia Hoh',tantio:'Tan Tio Liao',heng:'Heng ah!',lobang:'Got Good Lobang?',boleh:'Boleh Pun Chan',sian:'Sian lah!',makan:'Makan Time!'};
@@ -316,7 +316,7 @@ const PAL=['#b52f3c','#e0ac45','#267653','#2a6f97'];
 const EFFECTS={
   prize:'Prize (announce the text), spin again',
   double:'Spin again: next points are doubled',
-  freeLetter:'Free letter: call any letter',
+  freeLetter:'Lucky letter: earns points, no penalty if wrong',
   pickTile:'Choose an empty tile to reveal',
   randomLetter:'Award a free letter (picked at random)',
   clue:'Host gives a clue, then the team calls a letter',
@@ -340,7 +340,7 @@ const DEF={
     makan:{type:'prize',value:4,text:'Instant Christmas snacks!'},
     yasoh:{type:'prize',value:2,text:'Free prize: a shaker bottle!'},
     heng:{type:'double',value:0,text:''},
-    tantio:{type:'freeLetter',value:0,text:''},
+    tantio:{type:'freeLetter',value:100,text:''},
     lobang:{type:'pickTile',value:0,text:''},
     boleh:{type:'clue',value:0,text:''},
     sian:{type:'loseTurn',value:0,text:''}}
@@ -358,6 +358,7 @@ try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.cfg&&d.G){
   if(!(d.cfg.ver>=6)&&old&&old.length===14&&old.every((t,i)=>t===GREEK[i]||t===GREEK[i].split(' ')[0]))delete d.cfg.teams;
   for(const k in sp)if(sp[k].type==='freeVowel')sp[k]={...sp[k],type:'freeLetter'}; /* v8: all letters are the same, no vowel rules */
   if(!(d.cfg.ver>=9)&&sp.boleh&&sp.boleh.type==='randomLetter')sp.boleh={...sp.boleh,type:'clue'}; /* v9: Boleh Pun Chan = host's clue */
+  if(!(d.cfg.ver>=10)&&sp.tantio&&sp.tantio.type==='freeLetter'&&!+sp.tantio.value)sp.tantio={...sp.tantio,value:100}; /* v10: Tan Tio Liao earns points */
   delete d.cfg.yasohX;delete d.cfg.vowelCost;delete d.cfg.vowelLimit;
   cfg={...cfg,...d.cfg,specials:sp,ver:CFGVER};G=d.G}}catch(e){}
 if(!G)G=fresh();
@@ -502,7 +503,9 @@ function land(i){
       G.given[s.key]=(G.given[s.key]||0)+1;G.prized=true;
       stay(s.label,`${txt} Well done ${T}. Spin again!`);break;}
     case'freeLetter':
-      G.free='any';chime();stay(s.label,`${T}, call any letter for FREE!`,'',board);break;
+      /* safe: a wrong letter does not end the turn */
+      G.wedge={label:s.label,value:s.value,safe:true};chime();
+      stay(s.label,`${T}, call any letter!${s.value?` ${fmt(s.value)} points each.`:''} No penalty if wrong.`,'',board);break;
     case'pickTile':
       G.pick=true;chime();stay(s.label,`${T}, choose an empty tile to reveal!`,'',()=>{setView('board');ui()});break;
     case'randomLetter':{
@@ -538,11 +541,12 @@ function callLetter(L){
   if(!G.wedge&&G.free!=='any'){toast('Spin the wheel first, then call a letter');return}
   clearTimers();hideFlash();snap();setView('board');
   G.used.push(L);
-  const n=[...answer()].filter(c=>c===L).length,val=G.wedge?G.wedge.value:0,boosted=!!G.wedge&&!!G.wedge.boost;
+  const n=[...answer()].filter(c=>c===L).length,val=G.wedge?G.wedge.value:0,boosted=!!G.wedge&&!!G.wedge.boost,safe=!!G.wedge&&!!G.wedge.safe;
   if(boosted)G.boost=false;
   clearPending();renderBoard(L);
   if(n>0){const pts=val*n;if(pts)add(G.cur,pts);G.last='';
     callout(`Yes! ${n} × ${L}${pts?`  +${fmt(pts)}`:''}${boosted?'  (doubled!)':''}`);if(boosted&&pts)later(()=>{fanfare();confetti()},reduce?300:n*500+700);
+  }else if(safe){G.last='';callout(`No ${L}, but no penalty! ${name(G.cur)} keeps the turn.`);
   }else{buzz();callout(`No ${L}. Over to ${name(nextIdx())}.`,true);later(nextTeam,2600)}
   save();ui();
 }
@@ -616,7 +620,7 @@ function ui(){
   let st;
   if(G.solved)st=(G.solvedBy!=null?`Solved by ${name(G.solvedBy)}!`:'Answer revealed.')+' Press "Next puzzle" when ready.';
   else if(G.pick)st=`${T}: choose an empty tile to reveal it.`;
-  else if(G.wedge)st=`${T}: ${G.wedge.value} points per letter. Call a letter or solve.`;
+  else if(G.wedge)st=`${T}: ${G.wedge.value} points per letter. Call a letter or solve.${G.wedge.safe?' No penalty if wrong.':''}`;
   else if(G.free==='any')st=`${T}: call any letter for free.`;
   else if(G.boost)st=`${T}: spin again. Your next points are doubled!`;
   else if(!lettersLeft())st=`${T}: all letters are showing. Solve!`;
@@ -661,7 +665,7 @@ function showStand(final){
 
 /* rules: text is built from Setup so it always matches the game */
 const RULE={
-  prize:s=>s.text||'You win a prize!',double:()=>'Spin again. Your next points are doubled',freeLetter:()=>'Call any letter for free, then spin or solve',
+  prize:s=>s.text||'You win a prize!',double:()=>'Spin again. Your next points are doubled',freeLetter:s=>`Call any letter${+s.value?`: ${fmt(s.value)} points each`:''}. No penalty if wrong`,
   pickTile:()=>'Choose an empty tile to reveal, then spin or solve',randomLetter:()=>'We reveal a letter for you, then spin or solve',clue:()=>'The host gives you a clue, then call a letter',loseTurn:()=>'Miss a turn',
   points:s=>`${fmt(s.value)} points for each letter`,bonus:s=>`${fmt(s.value)} bonus points`,mystery:s=>`Surprise bonus, up to ${fmt(s.value)} points`,
   bankrupt:()=>'Lose your points from this puzzle',bankruptAll:()=>'Lose all your points',host:()=>'The host decides'};
