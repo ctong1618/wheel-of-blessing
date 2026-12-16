@@ -399,7 +399,9 @@ const timed=k=>TIMED.includes(k)&&times(k).length>0&&cfg.specials[k].type==='pri
 const mins=()=>G.t0?(Date.now()-G.t0)/60000:0;
 /* the prize that has waited longest, or undefined; one per turn, so overdue prizes go to different teams */
 const due=()=>G.prized?undefined:TIMED.filter(k=>timed(k)&&left(k)>0).map(k=>({k,t:times(k)[G.given[k]||0]})).filter(x=>x.t<=mins()).sort((a,b)=>a.t-b.t).map(x=>x.k)[0];
-const gone=i=>typeof SEGS[i]==='string'&&(left(SEGS[i])<=0||timed(SEGS[i]));
+/* hidden: the host's clue (Boleh Pun Chan) comes up at most once per puzzle */
+const clueUsed=k=>!!G.clued&&cfg.specials[k].type==='clue';
+const gone=i=>typeof SEGS[i]==='string'&&(left(SEGS[i])<=0||timed(SEGS[i])||clueUsed(SEGS[i]));
 const segAt=r=>Math.floor((((-r)%TAU+TAU)%TAU)/ARC)%N;
 
 /* sound */
@@ -508,7 +510,7 @@ function land(i){
       if(!L){stay(s.label,'No hidden letters left. Spin again!');break}
       G.used.push(L);chime();stay(s.label,`${T} gets a free letter!`,'',()=>{setView('board');renderBoard(L);callout(`Free letter: ${L}`);ui()});break;}
     case'clue':
-      G.free='any';chime();stay(s.label,`Here's a clue for ${T}! Then call a letter.`,'',()=>{setView('board');callout('Clue time! Listen to the host, then call a letter.');ui()});break;
+      G.free='any';G.clued=true;chime();stay(s.label,`Here's a clue for ${T}! Then call a letter.`,'',()=>{setView('board');callout('Clue time! Listen to the host, then call a letter.');ui()});break;
     case'loseTurn':
       buzz();stay(s.label,`Miss a turn. Over to ${name(nextIdx())}.`,'red',()=>nextTeam());break;
     case'bankrupt':{
@@ -561,7 +563,7 @@ function reveal(){if(G.solved)return;ask('Reveal the answer? No team gets points
 function nextPuz(){
   const go=()=>{
     if(G.pi+1>=cfg.puzzles.length){showStand(true);return}
-    snap();clearTimers();G.pi++;G.used=[];G.solved=false;G.solvedBy=null;clearPending();G.last='';
+    snap();clearTimers();G.pi++;G.used=[];G.clued=false;G.solved=false;G.solvedBy=null;clearPending();G.last='';
     G.round=G.round.map(()=>0);G.cur=nextIdx();G.vUsed=0;G.spins=0;G.boost=false;G.prized=false;save();renderBoard();callout('');setView('wheel');ui();
     flash(`Puzzle ${G.pi+1}`,`${name(G.cur)} spins first`,'',2200);
   };
@@ -778,7 +780,7 @@ function saveSetup(){
   const puzChanged=JSON.stringify(puz())!==JSON.stringify(puzzles[G.pi]);
   cfg.teams=teams;cfg.puzzles=puzzles;cfg.yasohAt=$('#sYasohAt').value.trim();cfg.makanAt=$('#sMakanAt').value.trim();cfg.sianSpin=Math.max(0,Math.round(+$('#sSian').value||0));cfg.solveBonus=Math.max(0,+$('#sBonus').value||0);cfg.autoBoard=$('#sAuto').checked;
   document.querySelectorAll('[data-sp]').forEach(s=>{const k=s.dataset.sp;cfg.specials[k]={type:s.value,value:Math.max(0,+document.querySelector(`[data-spv="${k}"]`).value||0),text:document.querySelector(`[data-spt="${k}"]`).value.trim()}});
-  fix();if(puzChanged&&!G.solved)G.used=[];
+  fix();if(puzChanged&&!G.solved){G.used=[];G.clued=false}
   save();closeAll();ui();layout();drawWheel();renderBoard();toast('Setup saved');
 }
 
